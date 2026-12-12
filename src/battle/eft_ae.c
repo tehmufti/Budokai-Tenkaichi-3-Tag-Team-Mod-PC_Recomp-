@@ -1241,12 +1241,24 @@ void BtlTaskList_Reset(BtlTaskList *list, s32 mask) {
     }
 }
 
+#ifdef PORT
+u32 gTagDrawTag;   /* owner tag of the task being drawn (0: none) */
+#endif
 /* Runs the draw callbacks of the tasks that have been updated at least once. */
 void BtlTaskList_Draw(BtlTaskList *list) {
     BtlTask *task = list->head;
     BtlTask *next;
 
     while (task != NULL) {
+#ifdef PORT
+        /* the owner of what is drawn (a tag attack recolours its beams by owner) */
+        u32 outer = gTagDrawTag;
+        if (task->tag) gTagDrawTag = task->tag;
+        {   /* a tag attack's shooter after its beam stopped: its leftover beam primitives are not drawn */
+            extern s32 TagAttack_SkipDraw(u32);
+            if (task->tag && TagAttack_SkipDraw(task->tag)) { gTagDrawTag = outer; task = task->next; continue; }
+        }
+#endif
         if (task->cls->draw != NULL && BTL_TASK_BITS(task)->updated) {
             task->cls->draw(task);
         }
@@ -1254,6 +1266,9 @@ void BtlTaskList_Draw(BtlTaskList *list) {
         if (!BTL_TASK_BITS(task)->dead && task->child != NULL) {
             BtlTaskList_Draw(task->child);
         }
+#ifdef PORT
+        gTagDrawTag = outer;
+#endif
         task = next;
     }
 }

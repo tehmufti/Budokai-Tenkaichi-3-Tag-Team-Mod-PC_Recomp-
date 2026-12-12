@@ -7,9 +7,12 @@ the field together. Teams can be different sizes.
 From the normal game menu, press **Select**, then choose **Online Lobby**.
 The online room uses native game menu pages, character artwork and stage previews.
 
-You can also open **Play.cmd** for BT3 USA, or **Play.cmd**
-for English BT4 B14 REV2. These launch the native game, not PCSX2. They use
-separate online saves and settings; your offline saves are unchanged.
+Start the installed game with **Play.exe** on Windows or **Play.sh** on
+Linux. Everyone in the room needs the same release and compatible game data.
+In a team battle, target the same opponent and use **Charge Ki + Triangle + Left**
+to call or accept a tag attack. After a teammate knocks someone away, press
+**Cross** on your turn to chase, then **Triangle** at the finishing prompt.
+The host sets the rules for the room. Royal Rumble is offline only.
 
 ## Persistent Online Lobby
 

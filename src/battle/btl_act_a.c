@@ -3389,6 +3389,7 @@ s32 BtlAct_BlowRecoverHandler(BtlActBChr *chr, s32 phase) {
    counts the presses down) before it may get up; a dead fighter raises flag 0x137, and once at rest the member change
    0xF6 after 31 frames. Decide: off the ground 0xD9; after 90 frames 0xE6 / 0xE1; the get-up inputs
    (BtlAct_CheckRecoveryInput); 0xE0 while chr + 0xFE0 counts. */
+extern s32 TagAttack_Down(s32 actor);
 s32 BtlAct_LieDownHandler(BtlActBChr *chr, s32 phase) {
     s32 *timer = &chr->work[2];
     s32 cur;
@@ -3441,7 +3442,7 @@ s32 BtlAct_LieDownHandler(BtlActBChr *chr, s32 phase) {
         if (BtlChar_TestFlag(chr, 0x11)) {
             BtlChar_SetHeldFlag(chr, 0xE);
         }
-        if (BtlMember_GetActiveGauge(chr)->unk28) {
+        if ((TagAttack_Down(chr->player) || BtlMember_GetActiveGauge(chr)->unk28)) {
             BtlChar_SetFlag(chr, 0x96);
             if (BtlChar_IsFree(chr)) {
                 BtlChar_SetFlag(chr, 0xE7);
@@ -3480,7 +3481,7 @@ s32 BtlAct_LieDownHandler(BtlActBChr *chr, s32 phase) {
                     BtlAct_Request(chr, 0xE1);
                 }
             }
-            if (!BtlMember_GetActiveGauge(chr)->unk28 || chr->unk1000 <= 0) {
+            if (!(TagAttack_Down(chr->player) || BtlMember_GetActiveGauge(chr)->unk28) || chr->unk1000 <= 0) {
                 if (BtlAct_CheckRecoveryInput(chr, 0)) {
                     BtlAct_Request(chr, BtlAct_GetQueued(chr));
                 }
@@ -3521,7 +3522,7 @@ s32 BtlAct_FallHandler(BtlActBChr *chr, s32 phase) {
         BtlMove_Step(chr, 6, 5, 7, 0.0f, BTL_KMH(500.0f) * (1.0f / 30.0f));
         BtlMove_Fall(chr);
         BtlActB_SetReactionFlags(chr);
-        if (BtlMember_GetActiveGauge(chr)->unk28) {
+        if ((TagAttack_Down(chr->player) || BtlMember_GetActiveGauge(chr)->unk28)) {
             BtlChar_SetFlag(chr, 0x96);
             if (BtlChar_IsFree(chr)) {
                 if (!BtlChar_TestFlag(chr, 0x1D)) {
@@ -3550,7 +3551,7 @@ s32 BtlAct_FallHandler(BtlActBChr *chr, s32 phase) {
         }
         if (land) {
             BtlAct_Request(chr, 0xDC);
-            if (BtlChar_IsFree(chr) && !BtlChar_TestFlag(chr, 0x1E)) {
+            if (BtlChar_IsFree(chr) && !TagAttack_Down(chr->player) && !BtlChar_TestFlag(chr, 0x1E)) {
                 BtlColl_AddActionBit(chr, 0x25);
                 if (BtlInput_IsHeld(chr, 0xF0)) {
                     if (!BtlParam_CanFly(chr)) {
@@ -3580,7 +3581,7 @@ s32 BtlAct_FallHandler(BtlActBChr *chr, s32 phase) {
         if (BtlInput_IsPressed(chr, 0x100000)) {
             if (BtlChar_IsFree(chr)) {
                 if (!BtlChar_TestFlag(chr, 0x1D)) {
-                    if (!BtlMember_GetActiveGauge(chr)->unk28 || chr->unk1000 <= 0) {
+                    if (!(TagAttack_Down(chr->player) || BtlMember_GetActiveGauge(chr)->unk28) || chr->unk1000 <= 0) {
                         BtlAct_Request(chr, 0xE6);
                     }
                 }

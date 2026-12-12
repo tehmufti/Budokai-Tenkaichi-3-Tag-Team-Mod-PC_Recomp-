@@ -382,7 +382,11 @@ void BtlFxObj_PlayEventSounds(FxObj *obj) {
         BtlCharSnd_RequestAt(&pos, 4, 0x8D3B, 200.0f, 1500.0f);
     }
     if (BtlObjAnim_TestEvent(obj, 0x80000000000000)) {
-        BtlCharSnd_RequestAt(&pos, 4, 0x8D3D, 200.0f, 1500.0f);
+#ifdef PORT
+        extern s32 TagAttack_GalickStream(s32, Vec4 *);
+        if (!TagAttack_GalickStream(obj->id, &pos))
+#endif
+            BtlCharSnd_RequestAt(&pos, 4, 0x8D3D, 200.0f, 1500.0f);
     }
     if (BtlObjAnim_TestEvent(obj, 0x800000000000)) {
         BtlCharSnd_RequestAt(&pos, 0, 0x48, 200.0f, 1500.0f);

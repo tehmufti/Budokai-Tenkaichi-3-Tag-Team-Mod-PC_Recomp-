@@ -3,7 +3,7 @@
 /* One catalogue for the native menu, F1 window, persistence and range checks.
    Keep existing IDs stable when adding options. */
 #define TAG_OPTION_GROUPS(X) \
- X("Revival") X("Combat") X("Cinematics") X("Targeting and Views") X("HUD") X("Controllers") X("Training") X("Fusion") X("Outnumbered") X("Giants") X("Stages") X("HUD Text") X("Controls")
+ X("Revival") X("Combat") X("Cinematics") X("Targeting and Views") X("HUD") X("Controllers") X("Training") X("Fusion") X("Outnumbered") X("Giants") X("Stages") X("HUD Text") X("Controls") X("Tag Attacks") X("Tag Attack Damage")
 #define TAG_OPTION_LIST(X) \
  X(REVIVE,"tag_revive","Revive Teammates",0,0,1,1,1,"Stay near a fallen teammate. Movement and blocking are allowed.") \
  X(REVIVE_SECONDS,"tag_revive_seconds","Revival Time",0,1,15,1,3,"Seconds spent inside the revival ring.") \
@@ -106,7 +106,64 @@
  X(TARGET_AFTER_KO,"tag_target_after_ko","Target After a KO",12,0,1,1,0,"Choose the enemy nearest the centre of your camera, or use the normal next-target order.") \
  X(MENU_BUTTON,"tag_menu_button","Mod Menu Button",12,0,8,1,0,"Button that opens or closes the modded mode list from the main menu.") \
  X(MENU_HINT,"tag_menu_hint","Show Mod Menu Hint",12,0,1,1,1,"Show the mod menu button on the main menu.") \
- X(MELEE_CONTACT,"tag_melee_contact","Hit Other Enemies",1,0,1,1,1,"Melee hits can strike every enemy touching the attack, even when you are locked onto someone else. Grabs remain one-on-one.")
+ X(MELEE_CONTACT,"tag_melee_contact","Hit Other Enemies",1,0,1,1,1,"Melee hits can strike every enemy touching the attack, even when you are locked onto someone else. Grabs remain one-on-one.") \
+ X(CPU_LEVEL_ALLIES,"tag_cpu_level_allies","CPU Level: Your Team",1,0,5,1,0,"For CPUs on a team with a player (CPU only: Team 1) that have no level of their own. Game default uses the setup page's COM Level.") \
+ X(CPU_LEVEL_ENEMIES,"tag_cpu_level_enemies","CPU Level: Opposing Teams",1,0,5,1,0,"For opposing CPUs that have no level of their own. Game default uses the setup page's COM Level.") \
+ X(CPU_REVIVE,"tag_cpu_revive","CPU Revives On Its Own",0,0,2,1,1,"Off, sometimes or often: CPU fighters decide by themselves to go and revive a fallen teammate (their level, health, stocks, distance, enemies and how long it has been down count). Same cost, time and range as players.") \
+ X(FRIENDLY_FIRE,"tag_friendly_fire","Friendly Fire",1,0,1,1,0,"Teammates can hurt each other with hits and blasts. Grabs and clashes stay between enemies.") \
+ X(HEALTH_P1,"tag_health_p1","Health: Player 1",1,50,300,25,100,"Starting health of player 1's fighter. Also L1 / R1 on the player's card in team setup.") \
+ X(HEALTH_P2,"tag_health_p2","Health: Player 2",1,50,300,25,100,"Starting health of player 2's fighter. Also L1 / R1 on the player's card in team setup.") \
+ X(HEALTH_P3,"tag_health_p3","Health: Player 3",1,50,300,25,100,"Starting health of player 3's fighter. Also L1 / R1 on the player's card in team setup.") \
+ X(HEALTH_P4,"tag_health_p4","Health: Player 4",1,50,300,25,100,"Starting health of player 4's fighter. Also L1 / R1 on the player's card in team setup.") \
+ X(HEALTH_CPU_ALLIES,"tag_health_cpu_allies","Health: CPUs on Your Team",1,50,300,25,100,"Starting health of CPU teammates in Team Battle, Free For All and Training.") \
+ X(HEALTH_CPU_ENEMIES,"tag_health_cpu_enemies","Health: Opposing CPUs",1,50,300,25,100,"Starting health of opposing CPUs in Team Battle, Free For All and Training.") \
+ X(MESSAGE_POSITION,"tag_message_position","Mod Messages",4,0,1,1,0,"Where revival, fusion request, beam assist and spectator messages appear: their usual places, or in a column under your health bar.") \
+ X(SPECIAL_DARKEN,"tag_special_darkening","Darken the Scene During Specials",2,0,1,1,1,"The scene darkens while a special attack starts. Applies to everyone in the match.") \
+ X(KEEP_TARGET,"tag_keep_target","Keep My Target Until Defeated",12,0,1,1,0,"No automatic target change while your target stands. Manual switching still works.") \
+ X(TAUNT_BUTTON,"tag_taunt_button","Taunt Button",12,0,3,1,0,"Plays your fighter's own taunt while standing or moving. No gameplay effect.") \
+ X(UPDATE_CHECK,"tag_update_check","Check for Updates",12,0,1,1,1,"When the game starts, ask the mod's public GitHub releases page once (3 seconds at most) and say so if a newer version exists. Nothing about you is sent.") \
+ X(RUMBLE_ENTRY_SECONDS,"tag_rumble_entry_seconds","Royal Rumble Entry Timer",1,10,90,5,30,"Seconds between Royal Rumble entrants.") \
+ X(RUMBLE_MIN_FIELD,"tag_rumble_min_field","Royal Rumble Minimum Field",1,2,6,1,2,"A new entrant arrives at once when fewer fighters than this are standing.") \
+ X(REVIVE_ASK_BUTTON,"tag_revive_ask_button","Ask to Be Revived Button",12,0,15,1,13,"While you are down and watch a CPU teammate that can revive you, this button asks it to come.") \
+ X(REVIVE_SEND_BUTTON,"tag_revive_send_button","Send a Teammate Button",12,0,15,1,0,"While you target a fallen teammate, this button sends the nearest CPU teammate that can revive it.") \
+ X(RUMBLE_ELIMINATION,"tag_rumble_elimination","Royal Rumble Elimination",1,0,2,1,0,"KO, KO or ring-out, or ring-outs only (Tournament of Power: a KO only stuns).") \
+ X(TAG_ATTACKS,"tag_attacks","Tag Team Attacks",13,0,1,1,1,"With a full tag meter press Charge Ki, Triangle and Left. A teammate with a full meter who targets the same enemy answers with the same input within five seconds.") \
+ X(TAG_ATTACK_DAMAGE,"tag_attack_damage","Tag Attack Damage",13,0,100000,1000,15000,"Damage of one tag attack. One health bar is 10000.") \
+ X(TAG_ATTACK_SECONDS,"tag_attack_seconds","Tag Meter Charge Time",13,1,600,1,25,"Seconds a fighter needs to fill its tag meter.") \
+ X(TAG_ATTACK_KEEP,"tag_attack_keep_meter","Keep Meter on a Miss",13,0,1,1,0,"The starter keeps its tag meter when its rush dash misses.") \
+ X(TAG_ATTACK_TRAINING,"tag_attack_training_full","Full Tag Meters in Training",13,0,1,1,1,"Tag meters stay full in modded training.") \
+ X(TAG_ATTACK_METER,"tag_attack_meter","Tag Attack Meter",4,0,1,1,1,"Show each fighter's tag meter under its health.") \
+ X(SHARED_TAG_ATTACK,"tag_shared_tag_attack","Tag Attack Camera",2,0,1,1,0,"Participants watch the tag attack. Optionally show it to everyone and pause the other fighters.") \
+ X(TAG_ATTACK_SACRIFICE,"tag_attack_sacrifice","Goku and Piccolo Sacrifice",13,0,1,1,1,"The Special Beam Cannon pair attack also hurts Goku and deals more damage.") \
+ X(TAG_ATTACK_SACRIFICE_POWER,"tag_attack_sacrifice_power","Sacrifice Damage",13,100,500,25,200,"Damage of the sacrifice attack to the enemy and to Goku, in percent.") \
+ X(TAG_ATTACK_SPIRIT_BOMB,"tag_attack_spirit_bomb","Team Spirit Bomb",13,0,1,1,0,"Goku (End) and any teammate use the Team Spirit Bomb instead of their usual tag attack.") \
+ X(TAG_ATTACK_COST,"tag_attack_cost","Tag Attack Cost",13,0,3,1,0,"What each of the two fighters pays besides its tag meter, taken when the dash connects. A call needs the caller and a teammate who can both pay.") \
+ X(TAG_ATTACK_SECOND,"tag_attack_second_input","Second Tag Attack (Right)",13,0,1,1,1,"Charge Ki, Triangle and Right call the pair's second attack. Right is only taken with a full meter and a teammate who can join; otherwise it stays the normal super.") \
+ X(TAG_DAMAGE_SCALING,"tag_attack_damage_scaling","Damage on Tough and Weak Enemies",14,0,1,1,0,"By enemy toughness: tough fighters take less, weak ones more.") \
+ X(TAG_DAMAGE_DOUBLE_FINISH,"tag_attack_damage_double_finish","Double Finish",14,0,100000,500,0,TAG_DAMAGE_HELP) \
+ X(TAG_DAMAGE_LAUNCH_AND_BLAST,"tag_attack_damage_launch_and_blast","Launch and Blast",14,0,100000,500,0,TAG_DAMAGE_HELP) \
+ X(TAG_DAMAGE_DOUBLE_TROUBLE,"tag_attack_damage_double_trouble","Double Trouble",14,0,100000,500,0,TAG_DAMAGE_HELP) \
+ X(TAG_DAMAGE_SPECIAL_BEAM_CANNON,"tag_attack_damage_special_beam_cannon","Special Beam Cannon",14,0,100000,500,0,TAG_DAMAGE_HELP) \
+ X(TAG_DAMAGE_FATHER_SON_KAMEHAMEHA,"tag_attack_damage_father_son_kamehameha","Father-Son Kamehameha",14,0,100000,500,0,TAG_DAMAGE_HELP) \
+ X(TAG_DAMAGE_GOHAN_KRILLIN,"tag_attack_damage_gohan_krillin","Gohan + Krillin",14,0,100000,500,0,TAG_DAMAGE_HELP) \
+ X(TAG_DAMAGE_FINAL_SHINE,"tag_attack_damage_final_shine","10x Kamehameha + Final Shine",14,0,100000,500,0,TAG_DAMAGE_HELP) \
+ X(TAG_DAMAGE_FINAL_KAMEHAMEHA,"tag_attack_damage_final_kamehameha","Final Kamehameha",14,0,100000,500,0,TAG_DAMAGE_HELP) \
+ X(TAG_DAMAGE_FATHER_SON_GALICK,"tag_attack_damage_father_son_galick","Father-Son Galick Gun",14,0,100000,500,0,TAG_DAMAGE_HELP) \
+ X(TAG_DAMAGE_ACCEL_DANCE,"tag_attack_damage_accel_dance","Accel Dance",14,0,100000,500,0,TAG_DAMAGE_HELP) \
+ X(TAG_DAMAGE_GOTEN_TRUNKS,"tag_attack_damage_goten_trunks","Goten + Kid Trunks",14,0,100000,500,0,TAG_DAMAGE_HELP) \
+ X(TAG_DAMAGE_TEAM_SPIRIT_BOMB,"tag_attack_damage_team_spirit_bomb","Team Spirit Bomb",14,0,100000,500,0,TAG_DAMAGE_HELP) \
+ X(TAG_DAMAGE_PURPLE_COMET,"tag_attack_damage_purple_comet","Purple Comet",14,0,100000,500,0,TAG_DAMAGE_HELP) \
+ X(TAG_DAMAGE_RIVALS,"tag_attack_damage_rivals","Cooperation Between Rivals",14,0,100000,500,0,TAG_DAMAGE_HELP) \
+ X(TAG_DAMAGE_BLUE_GALICK,"tag_attack_damage_blue_galick","Blue Galick-Kamehameha",14,0,100000,500,0,TAG_DAMAGE_HELP) \
+ X(TAG_DAMAGE_CRIMSON_RELAY,"tag_attack_damage_crimson_relay","Crimson Relay",14,0,100000,500,0,TAG_DAMAGE_HELP) \
+ X(TAG_ATTACK_CPU,"tag_attack_cpu","CPU Tag Attacks",13,0,2,1,0,"On: CPU fighters call and answer tag attacks. Answer players only: they never call one but still answer a player's call. Off: they never call or answer one; players still can.") \
+ X(TAG_CHASE,"tag_chase","Team Chase",13,0,1,1,1,"After a blow sends an enemy flying, teammates take turns chasing it with Cross and finish together with Triangle.") \
+ X(TAG_CHASE_LINKS,"tag_chase_links","Team Chase: Chases Before the Finisher",13,1,8,1,3,"How many chases come before the team finisher.") \
+ X(TAG_CHASE_METER,"tag_chase_meter","Team Chase: Tag Meter",13,0,2,1,2,"What a chase does to tag meters: each landed chase adds 8 % to the chaser's, no change, or the opener pays 25 %.") \
+ X(TAG_CHASE_LARGE_HUD,"tag_chase_large_hud","Team Chase: Larger Center Prompt",13,0,1,1,0,"The chase prompt is drawn larger in the middle of your view.")
+/* Group 14, one row per tag attack (TAG_DAMAGE_DOUBLE_FINISH .. TAG_DAMAGE_CRIMSON_RELAY): the attack's own damage,
+   0 = the general amount (TAG_ATTACK_DAMAGE). Help kept short: the native menu draws it on one line. */
+#define TAG_DAMAGE_HELP "This attack's own damage. One health bar is 10000."
 #define TAG_OPTION_ENUM(id,key,label,group,min,max,step,def,help) TAG_OPT_##id,
 enum {
     TAG_OPTION_LIST(TAG_OPTION_ENUM)
@@ -123,7 +180,28 @@ static const TagOptionInfo tagOptionInfo[TAG_OPT_COUNT]={TAG_OPTION_LIST(TAG_OPT
 #define TAG_GROUP_NAME(name) name,
 static const char *tagOptionGroups[]={TAG_OPTION_GROUPS(TAG_GROUP_NAME)};
 #undef TAG_GROUP_NAME
-#define TAG_OPTION_GROUP_COUNT 13
+#define TAG_OPTION_GROUP_COUNT 15
+/* An option the running disc has no use for is left out of the settings lists (its saved value is kept):
+   the Blue Galick-Kamehameha and Crimson Relay are BT4 attacks. */
+static inline int TagOption_Shown(int id, int bt4) {
+    return (id != TAG_OPT_TAG_DAMAGE_BLUE_GALICK && id != TAG_OPT_TAG_DAMAGE_CRIMSON_RELAY) || bt4;
+}
+/* The settings lists show the options in catalogue order, except CPU Tag Attacks: appended (ids are stable: saved
+   files and online rooms use them), it is listed right after the Tag Team Attacks switch. The team chase's four rows,
+   appended after it, close the Tag Attacks page in catalogue order. k-th listed option. */
+static inline int TagOption_ListId(int k) {
+    int i;
+    for (i = 0; i < TAG_OPT_COUNT; i++) {
+        if (i == TAG_OPT_TAG_ATTACK_CPU) continue;
+        if (k-- == 0) return i;
+        if (i == TAG_OPT_TAG_ATTACKS && k-- == 0) return TAG_OPT_TAG_ATTACK_CPU;
+    }
+    return -1;
+}
+/* CPU Tag Attacks (tag_attack_cpu), every team alike: 0 On (CPU fighters call and answer), 1 Answer players only
+   (no CPU calls; a CPU teammate still answers a call), 2 Off (CPUs neither call nor answer; players still team up). */
+static inline int TagOption_CpuCalls(int mode) { return mode == 0; }
+static inline int TagOption_CpuAnswers(int mode) { return mode != 2; }
 /* These switches only draw information. In a room they stay local; gameplay
    and cinematic rules still come from the host. Keep this explicit so adding
    a gameplay setting to the HUD category cannot accidentally desynchronize it. */
@@ -139,6 +217,7 @@ static inline int TagOption_IsPresentation(int id) {
     case TAG_OPT_COMBO_METER: case TAG_OPT_DAMAGE_METER:
     case TAG_OPT_HIDE_ALL_HUD:
     case TAG_OPT_FUSION_TIME_TEXT:
+    case TAG_OPT_TAG_ATTACK_METER:
     case TAG_OPT_SPECTATOR_NAME:
     case TAG_OPT_ALLY_NAMES:
     case TAG_OPT_REVIVE_PROGRESS_TEXT:
@@ -152,6 +231,8 @@ static inline int TagOption_IsPresentation(int id) {
     case TAG_OPT_PRACTICE_RECOVERY_TEXT:
     case TAG_OPT_WAVE_TITLE_TEXT:
     case TAG_OPT_ROUND_END_TEXT: case TAG_OPT_MENU_HINT: case TAG_OPT_MENU_BUTTON:
+    case TAG_OPT_MESSAGE_POSITION: case TAG_OPT_UPDATE_CHECK:
+    case TAG_OPT_TAG_CHASE_LARGE_HUD:
         return 1;
     default:return 0;
     }

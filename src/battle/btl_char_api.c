@@ -137,6 +137,11 @@ s32 BtlCharApi_GetMemberUnk60(s32 objId) {
     BtlCharApiChr *chr = BtlChar_FindByObjId(objId);
 
     if (chr != NULL) {
+#ifdef PORT
+        /* BT4 Sturdy Clothes (ability 0x7A) counts as already torn here too (the BT4 executable's helper) */
+        { extern s32 Port_SturdyClothes(void *);
+          if (Port_SturdyClothes((void *)chr) && !BtlMember_GetActiveGauge(chr)->unk20) return 1; }
+#endif
         return BtlMember_GetActiveGauge(chr)->unk20;
     }
     return 0;

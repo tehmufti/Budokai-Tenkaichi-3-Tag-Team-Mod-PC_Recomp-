@@ -858,3 +858,235 @@ Pick 1 fighter on this row.	Elige 1 luchador en esta fila.
 T%d %s	E%d %s
 Team %d won.	Ganó el equipo %d.
 The match ended in a draw.	El combate terminó en empate.
+CPU Level: Your Team	Nivel de la CPU: tu equipo
+CPU Level: Opposing Teams	Nivel de la CPU: equipos rivales
+For CPUs on a team with a player (CPU only: Team 1) that have no level of their own. Game default uses the setup page's COM Level.	Para las CPU de un equipo con jugador (solo CPU: equipo 1) sin nivel propio. Como en el juego original usa el nivel COM de la preparación.
+For opposing CPUs that have no level of their own. Game default uses the setup page's COM Level.	Para las CPU rivales sin nivel propio. Como en el juego original usa el nivel COM de la preparación.
+CPU Fighters Revive Teammates	Las CPU reaniman a sus aliados
+CPU fighters go to a fallen teammate and revive it with the same cost, time and range as players.	Las CPU van hacia un aliado caído y lo reaniman con el mismo coste, tiempo y alcance que los jugadores.
+Friendly Fire	Fuego amigo
+Teammates can hurt each other with hits and blasts. Grabs and clashes stay between enemies.	Los aliados se pueden herir con golpes y ráfagas. Los agarres y choques siguen siendo solo entre rivales.
+Health: Player 1	Salud: jugador 1
+Health: Player 2	Salud: jugador 2
+Health: Player 3	Salud: jugador 3
+Health: Player 4	Salud: jugador 4
+Starting health of player 1's fighter. Also L1 / R1 on the player's card in team setup.	Salud inicial del luchador del jugador 1. También con L1 / R1 en su tarjeta de la preparación.
+Starting health of player 2's fighter. Also L1 / R1 on the player's card in team setup.	Salud inicial del luchador del jugador 2. También con L1 / R1 en su tarjeta de la preparación.
+Starting health of player 3's fighter. Also L1 / R1 on the player's card in team setup.	Salud inicial del luchador del jugador 3. También con L1 / R1 en su tarjeta de la preparación.
+Starting health of player 4's fighter. Also L1 / R1 on the player's card in team setup.	Salud inicial del luchador del jugador 4. También con L1 / R1 en su tarjeta de la preparación.
+Health: CPUs on Your Team	Salud: CPU de tu equipo
+Health: Opposing CPUs	Salud: CPU rivales
+Starting health of CPU teammates in Team Battle, Free For All and Training.	Salud inicial de las CPU aliadas en Batalla por equipos, Todos contra todos y Entrenamiento.
+Starting health of opposing CPUs in Team Battle, Free For All and Training.	Salud inicial de las CPU rivales en Batalla por equipos, Todos contra todos y Entrenamiento.
+Mod Messages	Mensajes del mod
+Where revival, fusion request, beam assist and spectator messages appear: their usual places, or in a column under your health bar.	Dónde salen los mensajes de reanimación, petición de fusión, apoyo de rayo y espectador: en su sitio habitual o en una columna bajo tu barra de salud.
+Darken the Scene During Specials	Oscurecer el escenario en ataques especiales
+The scene darkens while a special attack starts. Applies to everyone in the match.	El escenario se oscurece al empezar un ataque especial. Se aplica a todos en el combate.
+Keep My Target Until Defeated	Mantener mi objetivo hasta derrotarlo
+No automatic target change while your target stands. Manual switching still works.	Sin cambio automático de objetivo mientras tu objetivo siga en pie. El cambio manual sigue funcionando.
+Taunt Button	Botón de provocación
+Plays your fighter's own taunt while standing or moving. No gameplay effect.	Tu luchador hace su propia provocación mientras está quieto o se mueve. No afecta al juego.
+Check for Updates	Buscar actualizaciones
+When the game starts, ask the mod's public GitHub releases page once (3 seconds at most) and say so if a newer version exists. Nothing about you is sent.	Al iniciar el juego, consulta una vez la página pública de versiones del mod en GitHub (3 segundos como máximo) y avisa si hay una versión más nueva. No se envía nada sobre ti.
+Royal Rumble Entry Timer	Royal Rumble: tiempo entre entradas
+Seconds between Royal Rumble entrants.	Segundos entre cada nuevo luchador del Royal Rumble.
+Royal Rumble Minimum Field	Royal Rumble: mínimo en el campo
+A new entrant arrives at once when fewer fighters than this are standing.	Entra un luchador al momento cuando quedan menos luchadores en pie que este número.
+Royal Rumble Elimination	Royal Rumble: eliminación
+KO, KO or ring-out, or ring-outs only (Tournament of Power: a KO only stuns).	KO, KO o salida del ring, o solo salida del ring (Torneo del Poder: un KO solo aturde).
+Usual places	Sitio habitual
+Under your health bar	Bajo tu barra de salud
+Select + Up	Seleccionar + Arriba
+Select + Down	Seleccionar + Abajo
+KO	KO
+KO or ring-out	KO o salida del ring
+Ring-outs only	Solo salida del ring
+%d fighter	%d luchador
+%d fighters	%d luchadores
+Need 1 blast stock to revive - you have %d	Necesitas 1 reserva para reanimar - tienes %d
+Need %d blast stocks to revive - you have %d	Necesitas %d reservas para reanimar - tienes %d
+Reviving - %d%% (costs 1 blast stock)	Reanimando - %d%% (cuesta 1 reserva)
+Reviving - %d%% (costs %d blast stocks)	Reanimando - %d%% (cuesta %d reservas)
+L1 / R1 change this player's health. Cross selects. Start continues.	L1 / R1 cambian la salud de este jugador. Equis selecciona. Start continúa.
+TOWER CLEARED	TORRE SUPERADA
+FLOOR	PISO
+FLOOR %d CLEARED	PISO %d SUPERADO
+FLOOR %d / %d - %s	PISO %d / %d - %s
+Tower	Torre
+Dodoria & Zarbon	Dodoria y Zarbon
+Androids 19 & 20	Androides 19 y 20
+Perfect Cell	Cell Perfecto
+BOSS: Super Perfect Cell	JEFE: Super Cell Perfecto
+Tag Team Mod Beta .%d is available (you have Beta .%d). F1 for the download page.	Ya está disponible la Beta .%d del Tag Team Mod (tienes la Beta .%d). F1 para la página de descarga.
+Tag Team Mod Beta .%d is available (you have Beta .%d).	Ya está disponible la Beta .%d del Tag Team Mod (tienes la Beta .%d).
+Download page	Página de descarga
+Opens the release page in your browser. Run the new Setup and choose this installation folder: it updates the game and keeps your saves and settings.	Abre la página de la versión en tu navegador. Ejecuta el nuevo Setup y elige esta carpeta de instalación: actualiza el juego y conserva tus partidas y ajustes.
+Royal Rumble	Royal Rumble
+How to Play	Cómo jugar
+Fighters enter one after another; last one standing wins. Ring-out rules optional.	Los luchadores entran uno tras otro; gana el último en pie. Reglas de salida del ring opcionales.
+First steps and how to play online. Shown once after installing.	Primeros pasos y cómo jugar en línea. Se muestra una vez tras instalar.
+HOW TO PLAY	CÓMO JUGAR
+TAG TEAM MOD	TAG TEAM MOD
+FIRST STEPS	PRIMEROS PASOS
+HOW TO PLAY ONLINE	CÓMO JUGAR EN LÍNEA
+Left / Right - other page     Cross or Triangle - close	Izquierda / Derecha - otra página     Equis o Triángulo - cerrar
+Close	Cerrar
+%s at the main menu opens Modded Modes: Team Battle, Free For All, Training, Gauntlet, Tournament, Royal Rumble and the Online Lobby.	%s en el menú principal abre los Modos del mod: Batalla por equipos, Todos contra todos, Entrenamiento, Desafío, Torneo, Royal Rumble y la Sala en línea.
+Targets: %s switches target; hold it to fly free (lock off). Flick the right stick to pick a target on screen.	Objetivos: %s cambia de objetivo; mantenlo para volar libre (sin fijar). Mueve el stick derecho para elegir un objetivo en pantalla.
+Targets: %s switches target. Flick the right stick to pick a target on screen.	Objetivos: %s cambia de objetivo. Mueve el stick derecho para elegir un objetivo en pantalla.
+Revive: stay in a fallen teammate's ring for %d seconds with %d blast stocks. Moving and blocking are allowed; an unblocked hit stops it.	Reanimar: quédate en el anillo de un aliado caído %d segundos con %d reservas. Puedes moverte y cubrirte; un golpe sin cubrirte lo interrumpe.
+Takeover: after a KO press Square to control a living CPU teammate. %s changes who you watch.	Relevo: tras un KO pulsa Cuadrado para controlar a un aliado CPU vivo. %s cambia a quién miras.
+Fusion: use your fusion move beside a teammate; a human partner accepts with R3.	Fusión: usa tu movimiento de fusión junto a un aliado; un compañero humano acepta con R3.
+Beam assist: press R3 next to a teammate in a beam struggle (one blast stock).	Apoyo de rayo: pulsa R3 junto a un aliado en un choque de rayos (una reserva).
+Taunt: %s, while standing or moving.	Provocación: %s, quieto o en movimiento.
+Taunt: choose a button in Mod Settings > Controls.	Provocación: elige un botón en Ajustes del mod > Controles.
+Mod Settings: Modded Modes > Mod Settings, or F1 > Mod Settings. F1 also binds keys and controllers for each player.	Ajustes del mod: Modos del mod > Ajustes del mod, o F1 > Ajustes del mod. F1 también asigna teclas y mandos a cada jugador.
+How to Play in Modded Modes shows this guide again.	Cómo jugar en los Modos del mod vuelve a mostrar esta guía.
+Everyone needs the same mod version and the same game data (the same disc imported with Setup).	Todos necesitan la misma versión del mod y los mismos datos del juego (el mismo disco importado con Setup).
+Host: Modded Modes > Online Lobby > Host a Room. Confirm the TCP port (7001 by default) and open the lobby.	Anfitrión: Modos del mod > Sala en línea > Crear sala. Confirma el puerto TCP (7001 por defecto) y abre la sala.
+Tell your friends your address and port. Same network: your local IPv4 address. Internet: your public address, and forward that TCP port on your router.	Diles a tus amigos tu dirección y puerto. Misma red: tu dirección IPv4 local. Internet: tu dirección pública, y redirige ese puerto TCP en tu router.
+Join: Modded Modes > Online Lobby > Join a Room, then type the host's address and port. Watch a Room joins as a spectator.	Unirse: Modos del mod > Sala en línea > Unirse a una sala y escribe la dirección y el puerto del anfitrión. Ver una sala entra como espectador.
+In the lobby everyone practices while the host picks the mode. Players choose their fighters; the others watch.	En la sala todos practican mientras el anfitrión elige el modo. Los jugadores eligen sus luchadores; los demás miran.
+Gameplay settings come from the host. HUD choices stay your own.	Los ajustes de juego son los del anfitrión. Los del HUD son los tuyos.
+Cannot connect? Let the game through the firewall, check the address and port, and make sure the host's lobby is open.	¿No conecta? Deja pasar el juego por el cortafuegos, revisa la dirección y el puerto, y que la sala del anfitrión esté abierta.
+Windows and Linux players use separate rooms. NATIVE_TAG_ONLINE.md in the game folder has the details.	Los jugadores de Windows y Linux usan salas separadas. NATIVE_TAG_ONLINE.md en la carpeta del juego tiene los detalles.
+Rules	Reglas
+Free for all	Todos contra todos
+Two teams	Dos equipos
+%sEntrants: %s%s	%sParticipantes: %s%s
+ROYAL RUMBLE	ROYAL RUMBLE
+Pick the starting fighters next; the other entrants arrive one after another during the fight.	Elige ahora los luchadores iniciales; los demás participantes llegan uno tras otro durante el combate.
+WINNER: %s	GANADOR: %s
+PLACE	PUESTO
+FIGHTER	LUCHADOR
+ELIMINATIONS	ELIMINACIONES
+%d entrants    Cross - Continue	%d participantes    Equis - Continuar
+NEXT ENTRANT %d    %d LEFT	SIGUIENTE ENTRADA %d    QUEDAN %d
+%d LEFT	QUEDAN %d
+FIELD %d	EN PIE %d
+%s ENTERS!	¡ENTRA %s!
+%s IS OUT!	¡%s ELIMINADO!
+CPU Revives On Its Own	La CPU reanima por su cuenta
+Off, sometimes or often: CPU fighters decide by themselves to go and revive a fallen teammate (their level, health, stocks, distance, enemies and how long it has been down count). Same cost, time and range as players.	No, a veces o a menudo: las CPU deciden por su cuenta ir a reanimar a un aliado caído (cuentan su nivel, salud, reservas, distancia, enemigos y el tiempo que lleva caído). Mismo coste, tiempo y alcance que los jugadores.
+Ask to Be Revived Button	Botón para pedir reanimación
+While you are down and watch a CPU teammate that can revive you, this button asks it to come.	Mientras estás caído y miras a un aliado CPU que puede reanimarte, este botón le pide que venga.
+Send a Teammate Button	Botón para enviar a un aliado
+While you target a fallen teammate, this button sends the nearest CPU teammate that can revive it.	Mientras apuntas a un aliado caído, este botón envía al aliado CPU más cercano que pueda reanimarlo.
+Sometimes	A veces
+Often	A menudo
+%s - ask %s to revive you	%s - pide a %s que te reanime
+%s - send %s to revive	%s - envía a %s a reanimar
+%s is coming to revive	%s viene a reanimar
+%s cannot revive right now	%s no puede reanimar ahora
+No teammate can revive right now	Ningún aliado puede reanimar ahora
+Square	Cuadrado
+Circle	Círculo
+Cross	Cruz
+Triangle	Triángulo
+%d entrants    Page %d / %d    Directions - More    Cross - Continue	%d participantes    Página %d / %d    Direcciones - Ver más    Cruz - Continuar
+Tag Attacks	Ataques en equipo
+Tag Team Attacks	Ataques en equipo
+CPU Tag Attacks	Ataques en equipo de la CPU
+On: CPU fighters call and answer tag attacks. Answer players only: they never call one but still answer a player's call. Off: they never call or answer one; players still can.	Activado: las CPU llaman y responden. Solo responder a jugadores: nunca llaman, pero responden a la llamada de un jugador. Desactivado: ni llaman ni responden; los jugadores sí pueden.
+Answer players only	Solo responder a jugadores
+Team Chase	Persecución en equipo
+After a blow sends an enemy flying, teammates take turns chasing it with Cross and finish together with Triangle.	Cuando un golpe lanza a un enemigo, los compañeros lo persiguen por turnos con Cruz y lo rematan juntos con Triángulo.
+Team Chase: Chases Before the Finisher	Persecución en equipo: golpes antes del remate
+How many chases come before the team finisher.	Cuántas persecuciones hay antes del remate en equipo.
+Team Chase: Tag Meter	Persecución en equipo: medidor
+What a chase does to tag meters: each landed chase adds 8 % to the chaser's, no change, or the opener pays 25 %.	Qué hace una persecución con los medidores: cada golpe acertado suma un 8 % al perseguidor, sin cambios, o quien la inicia paga el 25 %.
+Each chase fills it (8 %)	Cada golpe lo llena (8 %)
+No change	Sin cambios
+A chase costs 25 %	Una persecución cuesta el 25 %
+Team Chase: Larger Center Prompt	Persecución en equipo: aviso central grande
+The chase prompt is drawn larger in the middle of your view.	El aviso de persecución se muestra más grande en el centro de tu vista.
+CROSS: CHASE	CRUZ: PERSEGUIR
+TRIANGLE: TEAM FINISH	TRIANGULO: REMATE EN EQUIPO
+With a full tag meter press Charge Ki, Triangle and Left. A teammate with a full meter who targets the same enemy answers with the same input within five seconds.	Con el medidor de equipo lleno pulsa Cargar ki, Triángulo e Izquierda. Un compañero con el medidor lleno que apunte al mismo enemigo responde con lo mismo en cinco segundos.
+Tag Attack Damage	Daño del ataque en equipo
+Damage of one tag attack. One health bar is 10000.	Daño de un ataque en equipo. Una barra de vida son 10000.
+Tag Meter Charge Time	Tiempo de carga del medidor
+Seconds a fighter needs to fill its tag meter.	Segundos que necesita un luchador para llenar su medidor de equipo.
+Keep Meter on a Miss	Conservar medidor al fallar
+The starter keeps its tag meter when its rush dash misses.	Quien inicia conserva su medidor si su embestida falla.
+Full Tag Meters in Training	Medidores de equipo llenos en entrenamiento
+Tag meters stay full in modded training.	Los medidores de equipo siguen llenos en el entrenamiento del mod.
+Tag Attack Meter	Medidor de ataque en equipo
+Show each fighter's tag meter under its health.	Muestra el medidor de equipo de cada luchador bajo su vida.
+Tag Attack Camera	Cámara del ataque en equipo
+Participants watch the tag attack. Optionally show it to everyone and pause the other fighters.	Los participantes ven el ataque en equipo. Opcionalmente se muestra a todos y los demás luchadores se detienen.
+Goku and Piccolo Sacrifice	Sacrificio de Goku y Piccolo
+The Special Beam Cannon pair attack also hurts Goku and deals more damage.	El ataque en pareja del Makankosappo también hiere a Goku y hace más daño.
+Sacrifice Damage	Daño del sacrificio
+Damage of the sacrifice attack to the enemy and to Goku, in percent.	Daño del ataque de sacrificio al enemigo y a Goku, en porcentaje.
+Team Spirit Bomb	Genkidama en equipo
+Goku (End) and any teammate use the Team Spirit Bomb instead of their usual tag attack.	Goku (End) y cualquier compañero usan la Genkidama en equipo en lugar de su ataque en equipo habitual.
+%s calls a tag attack - Charge Ki + Triangle + Left	%s pide un ataque en equipo - Cargar ki + Triángulo + Izquierda
+%d.%d health bars	%d.%d barras de vida
+Tag Attack Cost	Coste del ataque en equipo
+What each of the two fighters pays besides its tag meter, taken when the dash connects. A call needs the caller and a teammate who can both pay.	Lo que paga cada uno de los dos luchadores además de su medidor, al conectar la carga. Para pedirlo, quien llama y un compañero deben poder pagar.
+Meter only	Solo el medidor
++ 1 blast stock each	+ 1 reserva cada uno
++ 2 blast stocks each	+ 2 reservas cada uno
++ 2 ki bars each	+ 2 barras de ki cada uno
+Second Tag Attack (Right)	Segundo ataque en equipo (derecha)
+Charge Ki, Triangle and Right call the pair's second attack. Right is only taken with a full meter and a teammate who can join; otherwise it stays the normal super.	Cargar ki, Triángulo y Derecha piden el segundo ataque de la pareja. Derecha solo se usa con el medidor lleno y un compañero que pueda unirse; si no, sigue siendo el especial normal.
+NEED %d BLAST STOCKS	NECESITAS %d RESERVAS
+NEED 1 BLAST STOCK	NECESITAS 1 RESERVA
+NEED %d KI BARS	NECESITAS %d BARRAS DE KI
+%s NEEDS %d BLAST STOCKS	%s NECESITA %d RESERVAS
+%s NEEDS 1 BLAST STOCK	%s NECESITA 1 RESERVA
+%s NEEDS %d KI BARS	%s NECESITA %d BARRAS DE KI
+LEFT: %s / RIGHT: %s	IZQUIERDA: %s / DERECHA: %s
+TAG ATTACK	ATAQUE TAG
+TAG	EQUIPO
+LEFT: %s	IZQUIERDA: %s
+RIGHT: %s	DERECHA: %s
+CALLING %s:	LLAMANDO A %s:
+%s CALLS:	%s PIDE:
+CHARGE KI + TRIANGLE + LEFT/RIGHT: JOIN	CARGA KI + TRIANGULO + IZQ/DER: UNIRSE
+CHARGE KI + TRIANGLE + LEFT: JOIN	CARGA KI + TRIANGULO + IZQ: UNIRSE
+%s CALLS: %s - Charge Ki + Triangle + Left/Right: JOIN	%s PIDE: %s - Cargar ki + Triángulo + Izquierda/Derecha: UNIRSE
+CALLING: %s	LLAMANDO: %s
+Double Finish	Doble remate
+Double Trouble	Doble problema
+Launch and Blast	Lanzar y disparar
+Special Beam Cannon	Makankosappo
+Father-Son Kamehameha	Kamehameha padre e hijo
+Namek Team-Up	Equipo de Namek
+Final Shine Kamehameha	Kamehameha Final Shine
+Final Kamehameha	Kamehameha final
+Father-Son Galick Gun	Galick Gun padre e hijo
+Accel Dance	Accel Dance
+Mirror Duo	Dúo espejo
+Purple Comet	Cometa púrpura
+Cooperation Between Rivals	Cooperación entre rivales
+Blue Galick-Kamehameha	Galick-Kamehameha azul
+CALLING %s: %s	LLAMANDO A %s: %s
+Damage on Tough and Weak Enemies	Daño a enemigos duros y débiles
+By enemy toughness: tough fighters take less, weak ones more.	Según su resistencia: los duros reciben menos, los débiles más.
+Same for everyone	Igual para todos
+By enemy toughness	Según su resistencia
+General amount	Cantidad general
+This attack's own damage. One health bar is 10000.	Daño propio de este ataque. Una barra de vida son 10000.
+Gohan + Krillin	Gohan + Krilin
+10x Kamehameha + Final Shine	10x Kamehameha + Final Shine
+Goten + Kid Trunks	Goten + Trunks niño
+%d.%02d health bars	%d.%02d barras de vida
+Crimson Relay	Relevo carmesí
+PARTICIPANT #%02d	PARTICIPANTE #%02d
+PARTICIPANTS (%d/%d)	PARTICIPANTES (%d/%d)
+Costume %d	Traje %d
+Pick in Select	Elegir en selección
+Participants: %d set	Participantes: %d fijos
+Participants: Default	Participantes: Por defecto
+L1/R1 page   Left/Right costume   Cross set   Triangle back	L1/R1 pág   Izq/Der traje   Cruz fijar   Triángulo volver
+L1/R1 page   Square reset   Cross pick   Triangle back	L1/R1 pág   Cuadrado reiniciar   Cruz elegir   Triángulo volver
+SELECT	ELEGIR
+Already entrant #%02d	Ya es el participante #%02d
+Costume	Traje
+Left / Right choose the costume. Cross sets the entrant.	Izquierda / Derecha eligen el traje. Cruz fija al participante.
+L1 / R1 change the page. Dimmed fighters are already entrants.	L1 / R1 cambian de página. Los luchadores oscurecidos ya participan.
+Cross chooses the fighter. L1 / R1 change the costume. Square resets all.	Cruz elige el luchador. L1 / R1 cambian el traje. Cuadrado reinicia todo.
+Reset	Reiniciar
+Cross chooses the fighter. L1 / R1 switch Pick in Select / Random. Square resets all.	Cruz elige el luchador. L1 / R1: Elegir en selección o Aleatorio. Cuadrado reinicia.

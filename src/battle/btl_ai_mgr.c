@@ -278,8 +278,14 @@ void BtlAiMgr_Update(void) {
 
         if (BtlCharApi_IsInputInjected(i) && s->param != NULL) {
             extern s32 TagChallenge_BetweenWaves(void);
-            if(!TagLobby_CpuActive(i) || TagChallenge_BetweenWaves() || (TagTeam_Active() && !TagTeam_IsAlive(i))) {
-                BtlAiPad_Clear(&s->out,0);BtlAi_SendInput(s);continue;
+            /* (also a CPU that is reviving a teammate holds still: tag_cpu_revive.c; and the rules fixture's CPU) */
+            extern s32 TagCpuRevive_Holding(s32),TagRules_TestDriving(s32);
+            extern void TagRules_TestInject(s32),TagCpuRevive_Input(s32);
+            if(!TagLobby_CpuActive(i) || TagChallenge_BetweenWaves() || (TagTeam_Active() && !TagTeam_IsAlive(i)) ||
+               (TagTeam_Active() && (TagCpuRevive_Holding(i) || TagRules_TestDriving(i)))) {
+                BtlAiPad_Clear(&s->out,0);BtlAi_SendInput(s);
+                if(TagTeam_Active() && TagTeam_IsAlive(i)) {TagCpuRevive_Input(i);TagRules_TestInject(i);}
+                continue;
             }
             sightFighter = i;
             BtlAiMgr_UpdateSight();

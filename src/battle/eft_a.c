@@ -1,4 +1,10 @@
 #include "common.h"
+#ifdef PORT
+extern void *TagAttack_Tint(void *color, void *store);
+extern void *TagAttack_TintSprite(void *color, void *store);
+extern void *TagAttack_SpriteCap(void *tinted, void *pos, f32 w, f32 h);
+extern s32 gTagDrawLayer;
+#endif
 #include "battle/battle.h"
 #include "battle/btl_pool.h"
 #include "battle/eft_a.h"
@@ -1855,6 +1861,13 @@ extern s32 EftPrim_IsOffScreen(s32 x, s32 y, s32 z);          /* eft_b.c: outsid
  */
 void EftGfx_DrawSprite(EftVec *pos, EftVec *color, f32 w, f32 h, f32 u0, f32 v0, f32 u1, f32 v1, f32 rot, s32 layer,
                        s32 front, u64 tex0) {
+#ifdef PORT
+    /* a tag attack's beam colour (see BtlTaskList_Draw) */
+    /* (camera-facing: a firing tag beam's sprite is also capped by its size on screen) */
+    /* (gTagDrawLayer: the sprite's effect layer; layer 2 subtracts) */
+    EftVec tagTint; void *tagOrig = color; void *tagTinted = (gTagDrawLayer = layer, color = TagAttack_TintSprite(color, &tagTint));
+    void *tagCap = TagAttack_SpriteCap(color != tagOrig ? color : 0, pos, w, h);
+#endif
     EftMtx m;
     EftVec aspect;
     EftVec a;

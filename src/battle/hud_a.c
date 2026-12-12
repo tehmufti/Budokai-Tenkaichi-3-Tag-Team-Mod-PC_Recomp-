@@ -428,6 +428,12 @@ static void Hud_UpdateActor(s32 side,s32 actor,s32 teamPanel) {
         }
     }
     v = BtlCtrl_GetFlagDEtoE2(actor);
+#ifdef PORT
+    {   /* a tag attack's rush start: not the starter's own technique name (flag 0xE2 of action 0x105) */
+        extern s32 TagAttack_RushActor(void);
+        if (actor == TagAttack_RushActor()) v = -1;
+    }
+#endif
     if (v >= 0) {
         HudCombo_SetText(side, v);
     }
@@ -640,7 +646,11 @@ void Hud_Draw(void) {
         extern void TagHud_DrawBorders(s32);
         TagHud_DrawBorders(shared);
         Port_GsMarker(PORT_2D_CENTER);
-        if (((gHud->flags & HUD_SHOW_GAUGES) || BtlSeq_IsFighting()) && !DemoCam_IsActive() && BtlCam_GetPriorityView()<0) {
+        /* (a tag attack's rush start and its run keep the gauges, as PCSX2 does: the starter's own camera priority
+           is not one of a special's cinematics then) */
+        extern s32 TagAttack_RushActor(void);
+        if (((gHud->flags & HUD_SHOW_GAUGES) || BtlSeq_IsFighting()) && !DemoCam_IsActive() &&
+            (BtlCam_GetPriorityView()<0 || BtlCam_GetPriorityView()==TagAttack_RushActor())) {
             for(v=0;v<(shared?1:TagTeam_ViewCount());v++) {
                 if(!shared && !TagTeam_ViewVisible(v)) continue;
                 { extern s32 TagOnline_PresentationActor(s32); actor=TagOnline_PresentationActor(TagTeam_ViewActor(v)); }

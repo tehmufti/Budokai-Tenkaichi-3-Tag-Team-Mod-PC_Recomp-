@@ -119,6 +119,7 @@ def main():
         for name,values in [
             ('revival',dict(BT3_TAG_TEST_REVIVE='1')),
             ('targeting',dict(BT3_TAG_TEST_CONTROLS='1',BT3_TAG_PLAY='1')),
+            ('fallen-target',dict(BT3_TAG_TEST_CONTROLS='6',BT3_TAG_PLAY='1')),
             ('spectating',dict(BT3_TAG_TEST_CONTROLS='2',BT3_TAG_PLAY='0',BT3_TAG_VIEWS='0')),
             ('clashes',dict(BT3_TAG_TEST_CLASH='1')),
             ('beam-assist',dict(BT3_TAG_TEST_BEAMS='1',BT3_TAG_TEST_BEAM_ASSIST='1')),

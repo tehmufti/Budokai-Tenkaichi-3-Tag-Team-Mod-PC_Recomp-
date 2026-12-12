@@ -120,6 +120,9 @@ s32 TagAssist_Beam(s32 actor,Vec4 *end,s32 *age) {
     return 1;
 }
 s32 TagAssist_BeamForSlot(s32 actor,s32 slot,Vec4 *end,s32 *age) {
+    extern s32 TagAttack_BeamForSlot(s32,s32,Vec4 *,s32 *);
+    /* A tag attack's beam runs from the hand to the plan's aim. */
+    if(TagAttack_BeamForSlot(actor,slot,end,age)) return 1;
     /* A projectile left over from an earlier attack must keep its own path. */
     return TagAssist_Active(actor) && assists[actor].beamSlot==slot &&
         TagAssist_Beam(actor,end,age);

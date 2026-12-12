@@ -2,6 +2,8 @@
 #include "battle/cpu_level.h"
 #include "battle/btl_ai_int.h"
 #include "battle/btl_ai_seq_a.h"
+#include "battle/btl_char_get.h"
+#include "battle/tag_team.h"
 
 /*
  * CPU player, first object: 0x1B4140..0x1B6D50 (the former btl_ai_seq_a.c, 0x1B4140..0x1B6008, merged at
@@ -56,6 +58,7 @@ extern void BtlCharApi_GetPos(s32 objId, BtlAiVec *out);
 extern void BtlCharApi_GetRot(s32 objId, BtlAiVec *out);
 extern f32 BtlCharApi_GetChargeRate(s32 objId);
 extern s32 BtlCharApi_AnyHasFlag128(void);
+extern s32 BtlChar_TestFlag(BtlCharGetChr *chr, s32 flag);
 extern s32 BtlCharApi_GetUnkD74Diff(s32 objId);
 extern s32 BtlCharApi_PickFusionSlot(s32 objId);
 extern s32 BtlCharApi_PickTransformSlot(s32 objId);
@@ -80,6 +83,30 @@ extern f32 sinf(f32 x);
 extern f32 cosf(f32 x);
 
 /* ---- Helpers of the phases ---- */
+
+/* A special in another fight must not suspend an unrelated CPU's
+ * countdown or input timeout. Keep real freezes and the ordinary duel
+ * check. The battle-end sequence still waits for the whole roster. */
+static s32 BtlAiSeq_PairBusy(BtlAiWork *ai) {
+    s32 fighter = ai->objId;
+    s32 count = TagTeam_Count();
+    s32 target;
+    BtlCharGetChr *chr;
+
+    if (count <= 2 || (u32)fighter >= (u32)count) {
+        return BtlCharApi_AnyHasFlag128();
+    }
+    chr = BtlChar_Get(fighter);
+    if (!chr || BtlChar_IsFrozen(chr) || BtlChar_TestFlag(chr, 0x128)) {
+        return 1;
+    }
+    target = TagTeam_Target(fighter);
+    if ((u32)target >= (u32)count || target == fighter) {
+        return 0;
+    }
+    chr = BtlChar_Get(target);
+    return chr && BtlChar_TestFlag(chr, 0x128);
+}
 
 /* 1 when the action's flag word says it has to end now: the fighter is in state class 1..7 (flag 1, unless step
  * handler 15 set BTLAI_SEQ_NO_HIT_END), it is in state class 0x20 or in a clash (flag 8), or the opponent is using
@@ -306,7 +333,7 @@ void BtlAiSeq_PhaseStart(BtlAiWork *ai) {
  * 1. raise BTLAI_SEQ_TOOK_EFFECT once the fighter is in the step's state class in another state than at the start;
  * 2. the step handler: finished = back to phase 1 with the next group, nothing is sent this frame;
  * 3. BtlAiSeq_IsInterrupted: end;
- * 4. while the input has not taken effect, count frames (not while any fighter has flag 0x128) and end the action
+ * 4. while the input has not taken effect, count frames (not while either fighter in this pair has flag 0x128) and end the action
  *    after timeout * 30 of them;
  * 5. BtlAiSeq_CheckStageAbort: end;
  * 6. send the step's hold / press / once bits and its special (nothing at all with BTLAI_SEQ_RELEASE). */
@@ -338,7 +365,7 @@ void BtlAiSeq_PhaseRun(BtlAiWork *ai) {
         return;
     }
     if (timeout > 0 && !(seq->flags & BTLAI_SEQ_TOOK_EFFECT)) {
-        if (BtlCharApi_AnyHasFlag128() == 0) {
+        if (BtlAiSeq_PairBusy(ai) == 0) {
             seq->waitTimer++;
         }
         if (timeout * 30 < seq->waitTimer) {
@@ -927,12 +954,12 @@ s32 BtlAiStep_UntilBlocked(BtlAiWork *ai) {
     return blocked;
 }
 
-/* Step handler 3: finished after the step parameter's number of frames (not counted while any fighter has flag
+/* Step handler 3: finished after the step parameter's number of frames (not counted while either fighter in this pair has flag
  * 0x128). */
 s32 BtlAiStep_Countdown(BtlAiWork *ai) {
     BtlAiSeqA *seq = SEQA(ai);
 
-    if (BtlCharApi_AnyHasFlag128() != 0) {
+    if (BtlAiSeq_PairBusy(ai) != 0) {
         return 0;
     }
     seq->timer--;
@@ -1060,7 +1087,7 @@ s32 BtlAiStep_GuardUntilSafe(BtlAiWork *ai) {
 }
 
 /* Step handler 9: finished 30 frames after the opponent stopped attacking (BtlCharApi_CheckUnkCAC; the count
- * restarts while it attacks, and stands still while any fighter has flag 0x128); never while the opponent's
+ * restarts while it attacks, and stands still while either fighter in this pair has flag 0x128); never while the opponent's
  * state has flag bit 1. With no attack at all it ends when the step parameter has been counted below 0. */
 s32 BtlAiStep_GuardCountdown(BtlAiWork *ai) {
     BtlAiSeqA *seq = SEQA(ai);
@@ -1073,7 +1100,7 @@ s32 BtlAiStep_GuardCountdown(BtlAiWork *ai) {
     if (attacking != 0) {
         seq->timer = 30;
     }
-    if (BtlCharApi_AnyHasFlag128() != 0) {
+    if (BtlAiSeq_PairBusy(ai) != 0) {
         return 0;
     }
     seq->timer--;

@@ -1162,11 +1162,27 @@ void BtlAct_UpdateTimers(BtlActChr *chr) {
  *   stage 5:  run phase of the (possibly new) action, then gauges and timers.
  */
 void BtlAct_Update(BtlActChr *chr) {
+    extern s32 TagAttack_Recovery(s32, s32, s32);
+    s32 recovery;
     BtlActState *act = &chr->act;
     BtlActHandler *tbl = gBtlActHandlers;
 
     BtlChar_SetStage(chr, 4);
-    if (tbl[act->current] != NULL) {
+    {
+        /* A tag attack plays its plan on this fighter: no native action runs. */
+        extern s32 TagAttack_ActorHook(void *, s32);
+        if (TagAttack_ActorHook(chr, chr->player)) {
+            BtlChar_SetStage(chr, 5);
+            return;
+        }
+    }
+    recovery = TagAttack_Recovery(chr->player, act->current, chr->unk1000);
+    if (recovery > 1) {
+        /* Do not let the pre-cutscene action decide over this request. */
+        BtlAct_ClearQueue(chr);
+        BtlAct_Request(chr, recovery);
+        chr->unk1000 = 4;
+    } else if (tbl[act->current] != NULL) {
         tbl[act->current](chr, BTLACT_PHASE_DECIDE);
     }
     {
@@ -1178,6 +1194,12 @@ void BtlAct_Update(BtlActChr *chr) {
         /* A timed fusion ten seconds overdue (tag_fusion.c). */
         extern s32 TagFusion_PendingAction(s32);
         s32 pending=TagFusion_PendingAction(chr->player);
+        if(pending>=0) BtlAct_Request(chr,pending);
+    }
+    {
+        /* A tag attack's dash: the game's own rush attack start, or the stance after it (tag_attack.c). */
+        extern s32 TagAttack_RushPendingAction(s32);
+        s32 pending=TagAttack_RushPendingAction(chr->player);
         if(pending>=0) BtlAct_Request(chr,pending);
     }
     BtlAct_CheckForced(chr);
@@ -1231,7 +1253,12 @@ void BtlAct_Update(BtlActChr *chr) {
         gBtlActHandlers[act->current](chr, BTLACT_PHASE_RUN);
     }
     BtlAct_UpdateGauges(chr);
-    BtlAct_UpdateTimers(chr);
+    if (recovery) {
+        s32 left = chr->unk1000;
+        BtlAct_UpdateTimers(chr);
+        /* Keep the presses counted by the fall handler across clip changes. */
+        chr->unk1000 = left;
+    } else BtlAct_UpdateTimers(chr);
 }
 
 /* Action 1 (forced by flag 0xEF): plays motions 0x180 -> 0x181 in place; flag 0xF0 ends it (to action 0xB). */

@@ -27,6 +27,9 @@ extern void BtlCharSnd_PlayOwn(BtlCharGetChr *chr, s32 line);    /* sound reques
 extern void BtlCharSnd_PlayVoice(BtlCharGetChr *chr, s32 line);    /* sound request, channel chr->player + 5 */
 extern void BtlCharSnd_StopOwn(BtlCharGetChr *chr, s32 line);
 extern s32 BtlScript_IsTextShown(void);
+#ifdef PORT
+extern s32 TagAttack_MutesVoice(s32 actor);
+#endif
 
 extern BtlCharGetRoster *gBtlChars;
 
@@ -385,6 +388,11 @@ void BtlChar_PlayVoice(BtlCharGetChr *chr, s32 kind) {
     if (BtlChar_IsDead(chr)) {
         return;
     }
+#ifdef PORT
+    if (kind >= 15 && TagAttack_MutesVoice(chr->player)) {
+        return;   /* a tag attack plays: its cast says only the plan's lines (tag_attack.c) */
+    }
+#endif
     if (chr->voice.timer[kind] > 0) {
         return;
     }

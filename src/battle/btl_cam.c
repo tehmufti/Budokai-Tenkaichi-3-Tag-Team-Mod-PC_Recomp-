@@ -434,6 +434,7 @@ void BtlCam_UpdateView(s32 side) {
     if(TagTeam_Active()) {
         extern s32 DemoCam_ApplyFighter(s32,View *,Vec4 *);
         DemoCam_ApplyFighter(TagTeam_CameraActor(TagTeam_ViewActor(side)),&view->view,&view->pos);
+        { extern s32 TagAttack_ApplyView(s32,void *); TagAttack_ApplyView(TagTeam_ViewActor(side),view); }
     }
 }
 
@@ -627,6 +628,7 @@ s32 BtlCam_UpdateOverride(void) {
         }
         { extern s32 TagBeam_ShowcaseCamera(void); if(TagBeam_ShowcaseCamera())ret=1; }
         { extern s32 TagLobby_TestCamera(void); if(TagLobby_TestCamera())ret=1; }
+        { extern s32 TagAttack_SharedCamera(void); if(TagAttack_SharedCamera())ret=1; }
         { extern void TagModeRush_CheckCameras(s32);TagModeRush_CheckCameras(ret); }
         return ret;
     }
@@ -877,6 +879,14 @@ found:  actor=TagFusion_Owner(actor);
         BtlCam_SetLayout(0,1);
         { extern s32 DemoCam_ApplyFighter(s32,View *,Vec4 *);
           DemoCam_ApplyFighter(TagTeam_CameraActor(actor),&nativeViews[0].view,&nativeViews[0].pos); }
+    }
+    /* The local projection above can replace the simulated camera. A spectator following a CPU also
+       needs its attack shot, even when the CPU has no player viewport. Free camera takes priority. */
+    { extern s32 TagAttack_IsPlaying(void),TagAttack_ApplyView(s32,void *),TagAttack_SharedCamera(void);
+      if(TagAttack_IsPlaying()) {
+          if(Port_TagOption(TAG_OPT_SHARED_TAG_ATTACK)) TagAttack_SharedCamera();
+          else if(TagAttack_ApplyView(actor,&nativeViews[0])) BtlCam_BuildView(&nativeViews[0],1);
+      }
     }
     if(TagNet_Observer() && TagNet_FreeCamera((float *)&nativeViews[0].pos,(float *)&nativeViews[0].rot))BtlCam_SetLayout(0,1);
     BtlScene_SetSingleView(1);BtlCam_ApplyView(1);

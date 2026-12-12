@@ -27,6 +27,10 @@ static int sGL; // 1: the OpenGL back end draws the window (ImGui's OpenGL3 back
 static char sGpuName[256];
 
 extern "C" {
+void TagUpdate_Start(void);   // tag_update.c: the Tag Team Mod's own update check
+int TagUpdate_Newer(void);
+int TagUpdate_Installed(void);
+extern const char *const kTagUpdatePage;
 extern volatile int gPortNetMenuRequest;
 void Port_NetOptions(int rollback, int delay); // gs/net.c
 void Port_NetRulesSet(int type, int dp, int time); // gs/net.c: the host's battle type, DP limit row, time limit
@@ -1888,6 +1892,17 @@ static void build(void) {
             if(ImGui::Button("Leave online match")){TagNet_Leave();open=false;}
             ImGui::Separator();
         }
+        if (getenv("BT3_TAG_TEAM") && TagUpdate_Newer() > 0) {
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.3f, 1.0f), Port_TagText("Tag Team Mod Beta .%d is available (you have Beta .%d)."),
+                               TagUpdate_Newer(), TagUpdate_Installed());
+            ImGui::SameLine();
+            if (ImGui::Button(Port_TagText("Download page"))) {
+                SDL_OpenURL(kTagUpdatePage);
+            }
+            ImGui::SetItemTooltip("%s", Port_TagText("Opens the release page in your browser. Run the new Setup and choose this installation folder: it updates the game and keeps your saves and settings."));
+            ImGui::Separator();
+        }
         {
             int latest = update_latest();
             if (latest > PORT_RELEASE) {
@@ -2358,6 +2373,16 @@ static bool frame_build(void) {
     } else if (sReady && gPortNetMenuRequest) { // Dragon Net Battle was chosen in the game's main menu
         gPortNetMenuRequest = 0;
         net_open();
+    }
+    if (sReady && getenv("BT3_TAG_TEAM")) { // the Tag Team Mod's own check (tag_update.c), told once like the one below
+        static bool tagTold;
+        TagUpdate_Start();
+        if (!tagTold && TagUpdate_Newer() > 0 && SDL_GetTicks() >= sNoticeUntil) {
+            tagTold = true;
+            SDL_snprintf(sNotice, sizeof(sNotice), Port_TagText("Tag Team Mod Beta .%d is available (you have Beta .%d). F1 for the download page."),
+                         TagUpdate_Newer(), TagUpdate_Installed());
+            sNoticeUntil = SDL_GetTicks() + 12000;
+        }
     }
     if (sReady && !sUpdTold && update_latest() > PORT_RELEASE && SDL_GetTicks() >= sNoticeUntil) {
         int latest = update_latest(); // (told once, and not over another notice)

@@ -244,6 +244,13 @@ def run_controls(exe, output):
         result=subprocess.run([str(exe)],cwd=ROOT,env=env,stdout=stream,stderr=subprocess.STDOUT,timeout=120)
     assert result.returncode==0 and "PASS check=99" in spectator_log.read_text(encoding="utf-8",errors="replace"), \
         f"CPU spectator controls failed; see {spectator_log}"
+    # Locked on a fallen teammate (revival target): the player's input must stay live.
+    env.update(BT3_TAG_PLAY="1",BT3_TAG_TEST_CONTROLS="6")
+    fallen_log=output / "fallen-target-controls.log"
+    with fallen_log.open("w",encoding="utf-8") as stream:
+        result=subprocess.run([str(exe)],cwd=ROOT,env=env,stdout=stream,stderr=subprocess.STDOUT,timeout=120)
+    assert result.returncode==0 and "PASS check=99" in fallen_log.read_text(encoding="utf-8",errors="replace"), \
+        f"Fallen teammate target controls failed; see {fallen_log}"
     print("PASS lock-off, downed targets, camera-centred relock, CPU takeover and actual clash contact", flush=True)
     return {"case": "controls", "log": str(log.relative_to(ROOT))}
 

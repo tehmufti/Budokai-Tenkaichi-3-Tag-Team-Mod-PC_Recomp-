@@ -1,30 +1,56 @@
-# Native Tag Team prototype
+# Native Tag Team
 
-This native prototype is based on
+This version is based on
 [Tenkaichi3Decomp](https://github.com/z3xox/Tenkaichi3Decomp), at commit
 `ec3c85a98cffd9cd22c22ac14cd62fb584d23664` (upstream 0.1.37).
 
-The game loads and updates up to ten real fighters, with their own models, AI,
+The game loads and updates up to ten real fighters, with their own models, CPU behavior,
 health, animations, effects and audio. Two, three or four local players have
 separate views with the original game's health/ki panels. Teammates can revive
 one another. It runs as a native Windows or Linux program.
 
-**This is not the complete Tag Team Mod.** Treat it as a playable engineering
-prototype. It is maintained separately from the PCSX2 installer.
-
 ## Playing
 
-For the online prototype with up to ten players, CPUs and read-only spectators,
-see [Native Tag Team Online](NATIVE_TAG_ONLINE.md). Open **Play.cmd**, choose BT3 or BT4, then use **Select > Online Lobby** in the normal game menu. It opens the persistent room: guests practice while the host chooses modes, then
-everyone stays connected through team setup, matches and returns to practice.
+Open **Play.exe** on Windows or **Play.sh** on Linux. At the main menu,
+press **Select** for Modded Modes. For online play, choose **Online Lobby**
+and follow the [online guide](NATIVE_TAG_ONLINE.md).
 
-Open **Play.cmd** in this folder. At the main menu, press
-**Select** to open Modded Modes. Team Battle, Free For All, Modded Training,
-Gauntlet and World Tournament,
-player counts, team assignments and Mod Settings use the original animated
-game menu and lettering. Character, outfit, equipment and stage selection
-then use the game's normal screens. It uses your imported disc resources and
-does not launch PCSX2. See [Building](docs/NATIVE_BUILD.md) for initial setup.
+### Tag attacks and Team Chase
+
+Start a local or online team battle, or try **Modded Training** with full tag meters.
+These are the default controls.
+
+- **Tag attack.** Both fighters need full tag meters and the same target.
+  Hold **Charge Ki** and press **Triangle + Left**. Your teammate accepts
+  with the same input. Try **Right** for an alternate attack where available.
+  If the rush misses, only the caller spends meter. You can change that
+  with **Keep Meter on a Miss**.
+- **Team Chase.** Knock an opponent away with a melee hit. Your teammate goes
+  first. Press **Cross** when the prompt appears in your view. After three
+  exchanges, the next player presses **Triangle** for the team finish.
+  You can press a little early while your teammate is chasing.
+
+Open **Mod Settings → Tag Attacks** to change the number of exchanges, the
+size of the prompt and the meter rule. By default the opener spends a quarter
+of their tag meter. You can also make chases free or earn meter on each hit.
+CPU teammates can join chases even when **CPU Tag Attacks** is off. Turn off
+**Team Chase** to disable chases for everyone.
+
+### Royal Rumble and Tower
+
+In **Royal Rumble**, pick 8 to 30 fighters and their costumes. Choose a
+free-for-all or two teams. Up to ten fighters are on the field at once.
+New entrants take the places of eliminated fighters. Choose whether a
+knockout, a ring-out or either one counts. Check the results after the match.
+
+For a series of fights, choose a **Tower** preset in **Fighter Gauntlet**.
+Opponents get tougher as you climb toward the boss floor.
+
+### Running a source build
+
+The **Play.cmd** references and build paths below are for people who
+[build from source](docs/NATIVE_BUILD.md). Installed copies use the launchers
+above and keep saves in the installation’s **saves** folder.
 
 For the English **BT4 B14 REV2** disc, open **Play.cmd**.
 It uses the same native engine and Modded Modes, with BT4's roster, costumes,
@@ -186,7 +212,7 @@ battle action. Shared target/lock-off buttons switch on release and unlock on
 the longer hold. Long native settings lists have Previous and Next pages.
 
 Choose **CPU Only** in the in-game player-count menu to watch a battle.
-For split-screen, open **Play.cmd** and select two, three or
+For split-screen, select two, three or
 four players there, then assign them to either team. Bind each player's keyboard/controller in F1;
 Players 3 and 4 inherit the in-game button layouts of Players 1 and 2 respectively,
 but have independent physical-device bindings. Three-player matches default to
@@ -297,7 +323,7 @@ player's chosen target.
 The actual Windows and Linux executables have loaded and completed CPU matches
 in these configurations: **2v2, 1v2, 2v1, 1v3, 3v1, 4v2, 2v4, 5v5, 5v1 and 1v5**. The original 1v1 demo
 also completes without enabling Tag Team. These runs exercise the real disc
-loader, combat code, AI, damage, timer and battle cleanup; they do not replay
+loader, combat code, CPU behavior, damage, timer and battle cleanup; they do not replay
 emulator savestates.
 
 The ten-fighter work expands model, shadow, effect, audio, file-request and display-list
@@ -407,7 +433,7 @@ under `port/build/`, not redistributable game assets.
 | Revival | Configurable range, time and stock cost. Movement/blocking permitted; unblocked damage interrupts; ring-outs cannot revive. Eliminated players can take over a living CPU teammate. |
 | Audio | Independent fighter sample banks, voice streams and streamed effects for all ten actors, with volume and pause controls; a direct match also opens the voice/music archive. |
 | Targeting | Team-aware selection, L3 attacker targeting, camera-relative right-stick selection, hold-to-unlock, camera-centred relock and downed-ally targeting. |
-| Collisions | Friendly hits are filtered; projectiles check living enemies. Clash pairs use the fighters that actually made contact. |
+| Collisions | Friendly Fire is optional. Clash pairs use the fighters that actually made contact. |
 | Cinematics | All actors get voiced entrances. Melee/vanish exchanges and beam struggles have independent pairs; beam struggles use the actual beam owners and keep their effects alive. Further move and camera coverage is still needed. |
 | Beam assists | Enabled by default. Press R3 near a struggling teammate with at least one blast stock. The helper uses their own model and firing pose; CPU teammates can assist too. Power and range can be changed in Mod Settings → Combat. |
 | Giants | Optional larger bodies, collision volumes, slower ordinary attacks, melee damage, armor and follow-camera distance. Covers the eleven BT3 and twenty BT4 giant forms. Cinematic timing is unchanged. |
@@ -418,7 +444,7 @@ under `port/build/`, not redistributable game assets.
 | Online and replays | The Online Lobby supports players and CPUs, with unclaimed guests watching; see NATIVE_TAG_ONLINE.md. The upstream online path and two-fighter replay format are separate and do not run Tag Team battles. |
 | Game versions | BT3 USA, Europe/Australia and Japan, plus BT4 B14 REV2 English and Spanish. Regional resources are imported into the engine's logical layout; BT4 retains its own roster, parameters, voices and HUD offsets. Unknown revisions require another profile. |
 | Gauntlets and tournaments | Authored wave presets, movement between waves, skippable arrivals and the original tournament bracket/crowd sequence. More human playtesting of complete runs and cancellations is still needed. |
-| Other mod mechanics | Custom Potaras, tag attacks and custom scenarios still need native implementations. |
+| Other mod mechanics | CPU teammates can revive allies on their own or on request. |
 
 The upstream build also has 103 existing generated stubs. Linking successfully
 does not establish that all of those paths work. None were added to hide a missing
@@ -428,7 +454,7 @@ Tag Team implementation.
 
 The mod changes the game's C code directly. A runtime actor list owns each
 fighter and its team/target. Loading creates real engine objects and dedicated
-resources for those actors. AI and combat run in the normal game update loop.
+resources for those actors. CPU decisions and combat run in the normal game update loop.
 The battle ends based on the whole team's remaining fighters rather than just
 its original leader.
 
@@ -456,7 +482,7 @@ as more mechanics are ported.
   four independent cameras and renderer capacity for ten fighters.
 - `battle.c`, `battle_load.c`, `battle_work.c`, `btl_char_mgr.c`: allocation,
   loading, per-actor updates and hit-stop.
-- `btl_ai_*.c`: expanded AI working sets and target-aware distance/sight queries.
+- `btl_ai_*.c`: expanded CPU working sets and target-aware distance/sight queries.
 - `tag_cpu.c`: the PCSX2 mod's opponent-scoring policy, with recent-damage
   retaliation, distance and crowding, minimum target commitment, and guards
   for grabs, clashes and queued cinematic damage. Human target selection
@@ -640,7 +666,7 @@ native screens without falling into an unrelated default mode. Exercise these
 routes after wins, losses and interrupted setup as well as a normal start.
 
 World Tournament, gauntlets and Online Lobby now have local implementations.
-Modded Scenarios and tag attacks remain separate future work.
+Tag attacks and Team Chase work in local and online team battles. Royal Rumble is offline only.
 
 Gauntlet and tournament presets are selected after player count, before team
 setup. Tournament players can enter up to four teams; character selection asks
@@ -664,12 +690,11 @@ native authored shots even in a single view; enabling shared beam-clash cameras
 promotes the clash camera to full screen and restores the player views afterward.
 
 1. Continue human playtesting of controller assignment, selection, rematches and
-   menu returns before creating the public fork.
+   menu returns.
 2. Continue character/move coverage and longer four-controller sessions. Automated
    tests exercise ten simultaneous audio streams; busy-match listening and visual
    checks of every move are still separate acceptance steps.
-3. Continue testing the online implementation across separate computers, then
-   handle the remaining modes and tag attacks.
+3. Continue testing the online implementation across separate computers.
 4. Extend native data adapters to the remaining discs supported by the PCSX2 mod.
 
 Keep the upstream AGPL-3.0 license and attribution. The extracted disc, generated

@@ -3085,7 +3085,12 @@ void BtlAct_ClashLostHandler(ActGChr *chr, s32 phase) {
     if (phase == 0) {
         BtlAnim_Play(chr, 0x172, 0.0f);
         ChrCam_RequestCut(chr, 1, (chr->player & 1) + 0x21);
-        if (BtlMember_GetActiveGauge(chr)->variant == 0) {
+        if (BtlMember_GetActiveGauge(chr)->variant == 0
+#ifdef PORT
+            /* BT4 Sturdy Clothes (ability 0x7A): treated as already torn, as the BT4 executable's helper does */
+            && !(PortGame_IsBT4() && BtlMember_HasAbility((void *)chr, 0x7A))
+#endif
+            ) {
             chr->work[0] |= 1;
             BtlAct_SetFormCurrent(chr);
         }

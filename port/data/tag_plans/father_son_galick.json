@@ -1,0 +1,2210 @@
+{
+ "name": "father_son_galick",
+ "title": "Father-Son Galick Gun",
+ "fps": 30,
+ "frames": 384,
+ "ground_y": 0,
+ "cast": {
+  "lead": 40,
+  "partner": 33,
+  "victim": 107
+ },
+ "notes": "Father-son Galick Gun on BT3 (CHOREO-NEW attack 5): BT4 bt4_super_galick_pair re-cast. Roles fixed: lead = Trunks (39-43, fires first), partner = Vegeta (31-37, dives in). If Vegeta dashed in: he lands the contact (94) and one straight (76, contact t12), vanishes at t14, Trunks pops in at t17 for the rest of the string, and Vegeta returns by the same dive at t176 (as in father_son_kamehameha_goku_lead); only t0-17 differ, so no second file. Grounded: root keys with y \"floor\"; the beam lane is the Z axis. Victim clips 357-361 come from bank 16 with \"flip\": true. Both attackers' Galick poses are Vegeta (Scouter) 29's 261-264/267. Every beam aims at the victim's right palm (bone 31): catch at t113, pushed back toward Trunks t150-259, see-saw deadlock t259-306, overpower t306, burst t338. Beam growth: scale keys on Trunks's one beam cue (0.7 -> 1.1, then 1.4 -> 2.0 when the father's beam arrives at t259; Vegeta's 1.0 -> 2.0).",
+ "fighters": [
+  {
+   "role": "lead",
+   "blend": 4,
+   "segments": [
+    {
+     "anim": 94,
+     "start": 0,
+     "end": 22,
+     "contact_at": 0,
+     "contact_fit": true,
+     "blend": 0,
+     "duration": 5
+    },
+    {
+     "anim": 55,
+     "start": 0,
+     "end": "end",
+     "contact_at": 7,
+     "contact_fit": true,
+     "duration": 10
+    },
+    {
+     "anim": 56,
+     "start": 0,
+     "end": "end",
+     "contact_at": 7,
+     "contact_fit": true,
+     "duration": 10
+    },
+    {
+     "anim": 61,
+     "start": 0,
+     "end": "end",
+     "contact_at": 7,
+     "contact_fit": true,
+     "duration": 13
+    },
+    {
+     "anim": 76,
+     "start": 0,
+     "end": 34,
+     "contact_at": 7,
+     "contact_fit": true,
+     "duration": 24
+    },
+    {
+     "anim": 261,
+     "bank": 29,
+     "start": 0,
+     "end": 17,
+     "blend": 5,
+     "duration": 10
+    },
+    {
+     "anim": 262,
+     "start": 0,
+     "end": 30,
+     "bank": 29,
+     "duration": 26
+    },
+    {
+     "anim": 263,
+     "bank": 29,
+     "start": 0,
+     "end": 20,
+     "duration": 12
+    },
+    {
+     "anim": 264,
+     "start": 0,
+     "end": 30,
+     "bank": 29,
+     "duration": 30
+    },
+    {
+     "anim": 264,
+     "start": 0,
+     "end": 30,
+     "bank": 29,
+     "duration": 30
+    },
+    {
+     "anim": 264,
+     "start": 0,
+     "end": 30,
+     "bank": 29,
+     "duration": 30
+    },
+    {
+     "anim": 264,
+     "start": 0,
+     "end": 30,
+     "bank": 29,
+     "duration": 30
+    },
+    {
+     "anim": 264,
+     "start": 0,
+     "end": 30,
+     "bank": 29,
+     "duration": 30
+    },
+    {
+     "anim": 264,
+     "start": 0,
+     "end": 30,
+     "bank": 29,
+     "duration": 30
+    },
+    {
+     "anim": 264,
+     "start": 0,
+     "end": 30,
+     "bank": 29,
+     "duration": 30
+    },
+    {
+     "anim": 264,
+     "start": 0,
+     "end": 26.0,
+     "bank": 29,
+     "duration": 26
+    },
+    {
+     "anim": 267,
+     "bank": 29,
+     "start": 0,
+     "end": 12,
+     "duration": 12
+    },
+    {
+     "anim": 386,
+     "start": 36,
+     "end": 110,
+     "blend": 6,
+     "pose": true,
+     "duration": 26
+    }
+   ],
+   "root": [
+    {
+     "t": 0,
+     "terrain": true,
+     "pos": [
+      0,
+      "floor",
+      13
+     ],
+     "yaw": 180
+    },
+    {
+     "t": 12,
+     "pos": [
+      0,
+      "floor",
+      4.5
+     ],
+     "yaw": 180,
+     "ease": "smooth"
+    },
+    {
+     "t": 22,
+     "pos": [
+      0,
+      "floor",
+      -2.0
+     ],
+     "yaw": 180,
+     "ease": "smooth"
+    },
+    {
+     "t": 32,
+     "pos": [
+      0,
+      "floor",
+      -9.0
+     ],
+     "yaw": 180,
+     "ease": "smooth"
+    },
+    {
+     "t": 45,
+     "pos": [
+      0,
+      "floor",
+      -12.5
+     ],
+     "yaw": 180,
+     "ease": "smooth"
+    },
+    {
+     "t": 53,
+     "pos": [
+      0,
+      "floor",
+      -15.5
+     ],
+     "yaw": 180,
+     "ease": "out"
+    },
+    {
+     "t": 68,
+     "pos": [
+      0,
+      "floor",
+      -11.0
+     ],
+     "yaw": 180,
+     "ease": "smooth"
+    },
+    {
+     "t": 113,
+     "pos": [
+      0,
+      "floor",
+      -11.0
+     ],
+     "yaw": 180
+    },
+    {
+     "t": 119,
+     "pos": [
+      0,
+      "floor",
+      -9.5
+     ],
+     "yaw": 180,
+     "ease": "out"
+    },
+    {
+     "t": 150,
+     "pos": [
+      0,
+      "floor",
+      -9.5
+     ],
+     "yaw": 180
+    },
+    {
+     "t": 259,
+     "pos": [
+      0,
+      "floor",
+      -3.5
+     ],
+     "yaw": 180,
+     "ease": "smooth"
+    },
+    {
+     "t": 306,
+     "pos": [
+      0,
+      "floor",
+      -4.5
+     ],
+     "yaw": 180,
+     "ease": "smooth"
+    },
+    {
+     "t": 318,
+     "pos": [
+      0,
+      "floor",
+      -6.0
+     ],
+     "yaw": 180,
+     "ease": "smooth"
+    },
+    {
+     "t": 384,
+     "pos": [
+      0,
+      "floor",
+      -6.0
+     ],
+     "yaw": 180
+    }
+   ]
+  },
+  {
+   "role": "partner",
+   "blend": 4,
+   "segments": [
+    {
+     "anim": "flight_idle",
+     "start": 0,
+     "end": 59,
+     "duration": 59
+    },
+    {
+     "anim": "flight_idle",
+     "start": 0,
+     "end": 59,
+     "duration": 59
+    },
+    {
+     "anim": "flight_idle",
+     "start": 0,
+     "end": 58.0,
+     "duration": 58
+    },
+    {
+     "anim": 49,
+     "start": 0,
+     "end": 13,
+     "duration": 10
+    },
+    {
+     "anim": 50,
+     "start": 0,
+     "end": 9,
+     "duration": 9
+    },
+    {
+     "anim": 50,
+     "start": 0,
+     "end": 5.0,
+     "duration": 5
+    },
+    {
+     "anim": 51,
+     "start": 0,
+     "end": 6,
+     "blend": 2,
+     "duration": 6
+    },
+    {
+     "anim": 45,
+     "start": 0,
+     "end": 8,
+     "blend": 2,
+     "duration": 8
+    },
+    {
+     "anim": 0,
+     "start": 0,
+     "end": 12,
+     "pose": true,
+     "duration": 10
+    },
+    {
+     "anim": 261,
+     "bank": 29,
+     "start": 0,
+     "end": 17,
+     "duration": 7
+    },
+    {
+     "anim": 262,
+     "bank": 29,
+     "start": 0,
+     "end": 24,
+     "duration": 14
+    },
+    {
+     "anim": 263,
+     "bank": 29,
+     "start": 0,
+     "end": 20,
+     "duration": 10
+    },
+    {
+     "anim": 264,
+     "start": 0,
+     "end": 30,
+     "bank": 29,
+     "duration": 30
+    },
+    {
+     "anim": 264,
+     "start": 0,
+     "end": 30,
+     "bank": 29,
+     "duration": 30
+    },
+    {
+     "anim": 264,
+     "start": 0,
+     "end": 30,
+     "bank": 29,
+     "duration": 30
+    },
+    {
+     "anim": 264,
+     "start": 0,
+     "end": 1.0,
+     "bank": 29,
+     "duration": 1
+    },
+    {
+     "anim": 267,
+     "bank": 29,
+     "start": 0,
+     "end": 12,
+     "duration": 12
+    },
+    {
+     "anim": 0,
+     "start": 0,
+     "end": 40,
+     "blend": 6,
+     "pose": true,
+     "duration": 26
+    }
+   ],
+   "root": [
+    {
+     "t": 0,
+     "terrain": true,
+     "pos": [
+      40,
+      -230,
+      90
+     ],
+     "yaw": 171.0
+    },
+    {
+     "t": 175,
+     "pos": [
+      -30,
+      -125,
+      48
+     ],
+     "yaw": 171.0,
+     "cut": true
+    },
+    {
+     "t": 186,
+     "pos": [
+      -26,
+      -96,
+      36
+     ],
+     "yaw": 171.0,
+     "ease": "in"
+    },
+    {
+     "t": 200,
+     "pos": [
+      -10.0,
+      -16,
+      9.0
+     ],
+     "yaw": 171.0
+    },
+    {
+     "t": 206,
+     "pos": [
+      -13.0,
+      "floor",
+      4.0
+     ],
+     "yaw": 171.0,
+     "ease": "out"
+    },
+    {
+     "t": 245,
+     "pos": [
+      -13.0,
+      "floor",
+      4.0
+     ],
+     "yaw": 171.0
+    },
+    {
+     "t": 259,
+     "pos": [
+      -13.0,
+      "floor",
+      5.5
+     ],
+     "yaw": 171.0,
+     "ease": "out"
+    },
+    {
+     "t": 384,
+     "pos": [
+      -13.0,
+      "floor",
+      5.5
+     ],
+     "yaw": 171.0
+    }
+   ]
+  },
+  {
+   "role": "victim",
+   "blend": 3,
+   "segments": [
+    {
+     "anim": 174,
+     "start": 0,
+     "end": 22,
+     "blend": 0,
+     "duration": 12
+    },
+    {
+     "anim": 158,
+     "start": 0,
+     "end": 16,
+     "blend": 2,
+     "duration": 10
+    },
+    {
+     "anim": 159,
+     "start": 0,
+     "end": 16,
+     "blend": 2,
+     "duration": 10
+    },
+    {
+     "anim": 160,
+     "start": 0,
+     "end": 20,
+     "blend": 2,
+     "duration": 13
+    },
+    {
+     "anim": 195,
+     "start": 0,
+     "end": 19,
+     "blend": 2,
+     "duration": 19
+    },
+    {
+     "anim": 397,
+     "start": 0,
+     "end": 15,
+     "blend": 3,
+     "duration": 14
+    },
+    {
+     "anim": 174,
+     "start": 46,
+     "end": 80,
+     "duration": 20
+    },
+    {
+     "anim": 357,
+     "bank": 16,
+     "start": 0,
+     "end": 18,
+     "blend": 0,
+     "flip": true,
+     "duration": 15
+    },
+    {
+     "anim": 357,
+     "bank": 16,
+     "start": 18,
+     "end": 150,
+     "blend": 2,
+     "flip": true,
+     "duration": 37
+    },
+    {
+     "anim": 358,
+     "bank": 16,
+     "start": 8,
+     "end": 130,
+     "flip": true,
+     "duration": 32
+    },
+    {
+     "anim": 359,
+     "bank": 16,
+     "start": 6,
+     "end": 60,
+     "flip": true,
+     "duration": 50
+    },
+    {
+     "anim": 359,
+     "bank": 16,
+     "start": 60,
+     "end": 86,
+     "flip": true,
+     "duration": 27
+    },
+    {
+     "anim": 360,
+     "bank": 16,
+     "start": 0,
+     "end": 93,
+     "blend": 3,
+     "flip": true,
+     "duration": 47
+    },
+    {
+     "anim": 361,
+     "bank": 16,
+     "start": 0,
+     "end": 37,
+     "flip": true,
+     "duration": 6
+    },
+    {
+     "anim": 361,
+     "bank": 16,
+     "start": 37,
+     "end": 112,
+     "blend": 3,
+     "flip": true,
+     "duration": 27
+    },
+    {
+     "anim": 198,
+     "start": 0,
+     "end": 19,
+     "blend": 0,
+     "duration": 45
+    }
+   ],
+   "root": [
+    {
+     "t": 0,
+     "terrain": true,
+     "pos": [
+      0,
+      "floor",
+      0
+     ],
+     "yaw": 0
+    },
+    {
+     "t": 8,
+     "pos": [
+      0,
+      "floor",
+      -4
+     ],
+     "yaw": 0,
+     "ease": "out"
+    },
+    {
+     "t": 12,
+     "pos": [
+      0,
+      "floor",
+      -4
+     ],
+     "yaw": 0
+    },
+    {
+     "t": 18,
+     "pos": [
+      0,
+      "floor",
+      -9
+     ],
+     "yaw": 0,
+     "ease": "out"
+    },
+    {
+     "t": 22,
+     "pos": [
+      0,
+      "floor",
+      -9
+     ],
+     "yaw": 0
+    },
+    {
+     "t": 28,
+     "pos": [
+      0,
+      "floor",
+      -15
+     ],
+     "yaw": 0,
+     "ease": "out"
+    },
+    {
+     "t": 32,
+     "pos": [
+      0,
+      "floor",
+      -15
+     ],
+     "yaw": 0
+    },
+    {
+     "t": 39,
+     "pos": [
+      0,
+      "floor",
+      -22
+     ],
+     "yaw": 0,
+     "ease": "out"
+    },
+    {
+     "t": 45,
+     "pos": [
+      0,
+      "floor",
+      -22
+     ],
+     "yaw": 0
+    },
+    {
+     "t": 56,
+     "pos": [
+      0,
+      -12,
+      -66
+     ],
+     "yaw": 0,
+     "ease": "out"
+    },
+    {
+     "t": 66,
+     "pos": [
+      0,
+      "floor",
+      -84.0
+     ],
+     "yaw": 0,
+     "ease": "in"
+    },
+    {
+     "t": 74,
+     "pos": [
+      0,
+      "floor",
+      -88.0
+     ],
+     "yaw": 0,
+     "ease": "out"
+    },
+    {
+     "t": 113,
+     "pos": [
+      0,
+      "floor",
+      -88.0
+     ],
+     "yaw": 0
+    },
+    {
+     "t": 123,
+     "pos": [
+      0,
+      "floor",
+      -97.0
+     ],
+     "yaw": 0,
+     "ease": "out"
+    },
+    {
+     "t": 150,
+     "pos": [
+      0,
+      "floor",
+      -102.0
+     ],
+     "yaw": 0,
+     "ease": "smooth"
+    },
+    {
+     "t": 182,
+     "pos": [
+      0,
+      "floor",
+      -92.0
+     ],
+     "yaw": 0,
+     "ease": "smooth"
+    },
+    {
+     "t": 259,
+     "pos": [
+      0,
+      "floor",
+      -72.0
+     ],
+     "yaw": 0,
+     "ease": "smooth"
+    },
+    {
+     "t": 266,
+     "pos": [
+      0,
+      "floor",
+      -83.0
+     ],
+     "yaw": 0,
+     "ease": "out"
+    },
+    {
+     "t": 270,
+     "pos": [
+      0,
+      "floor",
+      -77.0
+     ],
+     "yaw": 0,
+     "ease": "smooth"
+    },
+    {
+     "t": 280,
+     "pos": [
+      0,
+      "floor",
+      -87.0
+     ],
+     "yaw": 0,
+     "ease": "smooth"
+    },
+    {
+     "t": 289,
+     "pos": [
+      0,
+      "floor",
+      -80.0
+     ],
+     "yaw": 0,
+     "ease": "smooth"
+    },
+    {
+     "t": 297,
+     "pos": [
+      0,
+      "floor",
+      -91.0
+     ],
+     "yaw": 0,
+     "ease": "smooth"
+    },
+    {
+     "t": 306,
+     "pos": [
+      0,
+      "floor",
+      -90.0
+     ],
+     "yaw": 0,
+     "ease": "smooth"
+    },
+    {
+     "t": 312,
+     "pos": [
+      0,
+      -2,
+      -100.0
+     ],
+     "yaw": 0,
+     "ease": "in"
+    },
+    {
+     "t": 338,
+     "pos": [
+      0,
+      -26,
+      -206.0
+     ],
+     "yaw": 0,
+     "ease": "out"
+    },
+    {
+     "t": 384,
+     "pos": [
+      0,
+      -40,
+      -238.0
+     ],
+     "yaw": 0,
+     "ease": "out"
+    }
+   ]
+  }
+ ],
+ "camera": [
+  {
+   "t": 0,
+   "eye": {
+    "mid": [
+     "lead",
+     "victim"
+    ],
+    "offset": [
+     44,
+     -8,
+     6
+    ]
+   },
+   "look": {
+    "mid": [
+     "lead",
+     "victim"
+    ]
+   },
+   "fov": 40
+  },
+  {
+   "t": 32,
+   "eye": {
+    "mid": [
+     "lead",
+     "victim"
+    ],
+    "offset": [
+     40,
+     -10,
+     20
+    ]
+   },
+   "look": {
+    "mid": [
+     "lead",
+     "victim"
+    ]
+   },
+   "fov": 42,
+   "ease": "smooth"
+  },
+  {
+   "t": 45,
+   "eye": {
+    "mid": [
+     "lead",
+     "victim"
+    ],
+    "offset": [
+     22,
+     -10,
+     8
+    ]
+   },
+   "look": {
+    "mid": [
+     "lead",
+     "victim"
+    ]
+   },
+   "fov": 40,
+   "cut": true
+  },
+  {
+   "t": 46,
+   "eye": {
+    "actor": "lead",
+    "offset": [
+     12,
+     -14,
+     40
+    ]
+   },
+   "look": {
+    "mid": [
+     "lead",
+     "victim"
+    ]
+   },
+   "fov": 44,
+   "cut": true
+  },
+  {
+   "t": 61,
+   "eye": {
+    "actor": "lead",
+    "offset": [
+     14,
+     -14,
+     44
+    ]
+   },
+   "look": {
+    "mid": [
+     "lead",
+     "victim"
+    ]
+   },
+   "fov": 42,
+   "ease": "out"
+  },
+  {
+   "t": 62,
+   "eye": {
+    "actor": "lead",
+    "offset": [
+     26,
+     -8,
+     -26
+    ]
+   },
+   "look": {
+    "actor": "lead",
+    "offset": [
+     0,
+     -2,
+     0
+    ]
+   },
+   "fov": 40,
+   "cut": true
+  },
+  {
+   "t": 97,
+   "eye": {
+    "actor": "lead",
+    "offset": [
+     18,
+     -9,
+     -18
+    ]
+   },
+   "look": {
+    "actor": "lead",
+    "offset": [
+     0,
+     -3,
+     0
+    ]
+   },
+   "fov": 38,
+   "ease": "smooth"
+  },
+  {
+   "t": 98,
+   "eye": {
+    "actor": "lead",
+    "offset": [
+     14,
+     -3,
+     34
+    ]
+   },
+   "look": {
+    "mid": [
+     "lead",
+     "victim"
+    ],
+    "offset": [
+     0,
+     -4,
+     0
+    ]
+   },
+   "fov": 42,
+   "cut": true
+  },
+  {
+   "t": 111,
+   "eye": {
+    "actor": "lead",
+    "offset": [
+     12,
+     -3,
+     30
+    ]
+   },
+   "look": {
+    "mid": [
+     "lead",
+     "victim"
+    ],
+    "offset": [
+     0,
+     -4,
+     0
+    ]
+   },
+   "fov": 42,
+   "ease": "smooth"
+  },
+  {
+   "t": 112,
+   "eye": {
+    "actor": "victim",
+    "offset": [
+     48,
+     -14,
+     32
+    ]
+   },
+   "look": {
+    "actor": "victim",
+    "offset": [
+     0,
+     -6,
+     12
+    ]
+   },
+   "fov": 42,
+   "cut": true
+  },
+  {
+   "t": 136,
+   "eye": {
+    "actor": "victim",
+    "offset": [
+     42,
+     -13,
+     30
+    ]
+   },
+   "look": {
+    "actor": "victim",
+    "offset": [
+     0,
+     -6,
+     10
+    ]
+   },
+   "fov": 42,
+   "ease": "smooth"
+  },
+  {
+   "t": 137,
+   "eye": {
+    "mid": [
+     "lead",
+     "victim"
+    ],
+    "offset": [
+     96,
+     -14,
+     4
+    ]
+   },
+   "look": {
+    "mid": [
+     "lead",
+     "victim"
+    ],
+    "offset": [
+     0,
+     -6,
+     0
+    ]
+   },
+   "fov": 44,
+   "cut": true
+  },
+  {
+   "t": 160,
+   "eye": {
+    "mid": [
+     "lead",
+     "victim"
+    ],
+    "offset": [
+     90,
+     -12,
+     -6
+    ]
+   },
+   "look": {
+    "mid": [
+     "lead",
+     "victim"
+    ],
+    "offset": [
+     0,
+     -6,
+     0
+    ]
+   },
+   "fov": 44,
+   "ease": "smooth"
+  },
+  {
+   "t": 161,
+   "eye": {
+    "actor": "lead",
+    "offset": [
+     -20,
+     -10,
+     22
+    ]
+   },
+   "look": {
+    "actor": "lead",
+    "offset": [
+     0,
+     -8,
+     -30
+    ]
+   },
+   "fov": 44,
+   "cut": true
+  },
+  {
+   "t": 175,
+   "eye": {
+    "actor": "lead",
+    "offset": [
+     -18,
+     -9,
+     18
+    ]
+   },
+   "look": {
+    "actor": "lead",
+    "offset": [
+     0,
+     -8,
+     -30
+    ]
+   },
+   "fov": 44,
+   "ease": "smooth"
+  },
+  {
+   "t": 176,
+   "eye": {
+    "actor": "partner",
+    "offset": [
+     -30,
+     10,
+     38
+    ]
+   },
+   "look": {
+    "actor": "partner",
+    "offset": [
+     0,
+     6,
+     0
+    ]
+   },
+   "fov": 44,
+   "cut": true
+  },
+  {
+   "t": 189,
+   "eye": {
+    "actor": "partner",
+    "offset": [
+     -32,
+     6,
+     40
+    ]
+   },
+   "look": {
+    "actor": "partner",
+    "offset": [
+     0,
+     6,
+     0
+    ]
+   },
+   "fov": 44,
+   "ease": "smooth"
+  },
+  {
+   "t": 190,
+   "eye": {
+    "actor": "lead",
+    "offset": [
+     24,
+     0,
+     40
+    ]
+   },
+   "look": {
+    "actor": "lead",
+    "offset": [
+     -8,
+     -16,
+     -4
+    ]
+   },
+   "fov": 58,
+   "cut": true
+  },
+  {
+   "t": 206,
+   "eye": {
+    "actor": "lead",
+    "offset": [
+     28,
+     -4,
+     38
+    ]
+   },
+   "look": {
+    "mid": [
+     "lead",
+     "partner"
+    ],
+    "offset": [
+     0,
+     -6,
+     0
+    ]
+   },
+   "fov": 48,
+   "ease": "smooth"
+  },
+  {
+   "t": 213,
+   "eye": {
+    "actor": "lead",
+    "offset": [
+     30,
+     -6,
+     36
+    ]
+   },
+   "look": {
+    "mid": [
+     "lead",
+     "partner"
+    ],
+    "offset": [
+     0,
+     -6,
+     0
+    ]
+   },
+   "fov": 46,
+   "ease": "smooth"
+  },
+  {
+   "t": 214,
+   "eye": {
+    "mid": [
+     "lead",
+     "partner"
+    ],
+    "offset": [
+     -36,
+     -6,
+     -16
+    ]
+   },
+   "look": {
+    "mid": [
+     "lead",
+     "partner"
+    ],
+    "offset": [
+     -3,
+     -3,
+     0
+    ]
+   },
+   "fov": 44,
+   "cut": true
+  },
+  {
+   "t": 230,
+   "eye": {
+    "mid": [
+     "lead",
+     "partner"
+    ],
+    "offset": [
+     -34,
+     -6,
+     -12
+    ]
+   },
+   "look": {
+    "mid": [
+     "lead",
+     "partner"
+    ],
+    "offset": [
+     -3,
+     -3,
+     0
+    ]
+   },
+   "fov": 44,
+   "ease": "smooth"
+  },
+  {
+   "t": 231,
+   "eye": {
+    "actor": "partner",
+    "offset": [
+     8,
+     -6,
+     -22
+    ]
+   },
+   "look": {
+    "actor": "partner",
+    "offset": [
+     0,
+     -2,
+     0
+    ]
+   },
+   "fov": 38,
+   "cut": true
+  },
+  {
+   "t": 244,
+   "eye": {
+    "actor": "partner",
+    "offset": [
+     6,
+     -6,
+     -18
+    ]
+   },
+   "look": {
+    "actor": "partner",
+    "offset": [
+     0,
+     -2,
+     0
+    ]
+   },
+   "fov": 36,
+   "ease": "smooth"
+  },
+  {
+   "t": 245,
+   "eye": {
+    "mid": [
+     "lead",
+     "partner"
+    ],
+    "offset": [
+     10,
+     -20,
+     46
+    ]
+   },
+   "look": {
+    "mid": [
+     "lead",
+     "partner",
+     "victim"
+    ],
+    "offset": [
+     0,
+     -4,
+     0
+    ]
+   },
+   "fov": 42,
+   "cut": true
+  },
+  {
+   "t": 262,
+   "eye": {
+    "mid": [
+     "lead",
+     "partner"
+    ],
+    "offset": [
+     10,
+     -20,
+     42
+    ]
+   },
+   "look": {
+    "mid": [
+     "lead",
+     "partner",
+     "victim"
+    ],
+    "offset": [
+     0,
+     -4,
+     0
+    ]
+   },
+   "fov": 42,
+   "ease": "smooth"
+  },
+  {
+   "t": 263,
+   "eye": {
+    "actor": "victim",
+    "offset": [
+     53.34,
+     -14,
+     7
+    ]
+   },
+   "look": {
+    "actor": "victim",
+    "offset": [
+     0,
+     -6,
+     8
+    ]
+   },
+   "fov": 42,
+   "cut": true
+  },
+  {
+   "t": 277,
+   "eye": {
+    "actor": "victim",
+    "offset": [
+     45.72,
+     -14,
+     9
+    ]
+   },
+   "look": {
+    "actor": "victim",
+    "offset": [
+     0,
+     -6,
+     8
+    ]
+   },
+   "fov": 40,
+   "ease": "smooth"
+  },
+  {
+   "t": 278,
+   "eye": {
+    "mid": [
+     "lead",
+     "victim"
+    ],
+    "offset": [
+     -92,
+     -16,
+     -2
+    ]
+   },
+   "look": {
+    "mid": [
+     "lead",
+     "victim"
+    ],
+    "offset": [
+     0,
+     -6,
+     0
+    ]
+   },
+   "fov": 44,
+   "cut": true
+  },
+  {
+   "t": 305,
+   "eye": {
+    "mid": [
+     "lead",
+     "victim"
+    ],
+    "offset": [
+     -86,
+     -14,
+     6
+    ]
+   },
+   "look": {
+    "mid": [
+     "lead",
+     "victim"
+    ],
+    "offset": [
+     0,
+     -6,
+     0
+    ]
+   },
+   "fov": 44,
+   "ease": "smooth"
+  },
+  {
+   "t": 306,
+   "eye": {
+    "mid": [
+     "lead",
+     "partner"
+    ],
+    "offset": [
+     8,
+     -26,
+     52
+    ]
+   },
+   "look": {
+    "mid": [
+     "lead",
+     "partner",
+     "victim"
+    ],
+    "offset": [
+     0,
+     -4,
+     0
+    ]
+   },
+   "fov": 42,
+   "cut": true
+  },
+  {
+   "t": 324,
+   "eye": {
+    "mid": [
+     "lead",
+     "partner"
+    ],
+    "offset": [
+     10,
+     -28,
+     58
+    ]
+   },
+   "look": {
+    "mid": [
+     "lead",
+     "partner",
+     "victim"
+    ],
+    "offset": [
+     0,
+     -4,
+     0
+    ]
+   },
+   "fov": 40,
+   "ease": "smooth"
+  },
+  {
+   "t": 325,
+   "eye": {
+    "actor": "victim",
+    "offset": [
+     38.1,
+     -10,
+     -11
+    ]
+   },
+   "look": {
+    "actor": "victim",
+    "offset": [
+     0,
+     0,
+     30
+    ]
+   },
+   "fov": 50,
+   "cut": true
+  },
+  {
+   "t": 337,
+   "eye": {
+    "actor": "victim",
+    "offset": [
+     34.29,
+     -10,
+     -9
+    ]
+   },
+   "look": {
+    "actor": "victim",
+    "offset": [
+     0,
+     0,
+     30
+    ]
+   },
+   "fov": 50,
+   "ease": "smooth"
+  },
+  {
+   "t": 338,
+   "eye": {
+    "mid": [
+     "lead",
+     "partner"
+    ],
+    "offset": [
+     36,
+     -28,
+     52
+    ]
+   },
+   "look": {
+    "actor": "victim",
+    "bone": 3
+   },
+   "fov": 46,
+   "cut": true
+  },
+  {
+   "t": 359,
+   "eye": {
+    "mid": [
+     "lead",
+     "partner"
+    ],
+    "offset": [
+     41,
+     -28,
+     52
+    ]
+   },
+   "look": {
+    "actor": "victim",
+    "bone": 3
+   },
+   "fov": 46,
+   "ease": "smooth"
+  },
+  {
+   "t": 360,
+   "eye": {
+    "mid": [
+     "lead",
+     "partner"
+    ],
+    "offset": [
+     -26,
+     -9,
+     -36
+    ]
+   },
+   "look": {
+    "mid": [
+     "lead",
+     "partner"
+    ],
+    "offset": [
+     0,
+     -4,
+     0
+    ]
+   },
+   "fov": 40,
+   "cut": true
+  },
+  {
+   "t": 384,
+   "eye": {
+    "mid": [
+     "lead",
+     "partner"
+    ],
+    "offset": [
+     -20,
+     -10,
+     -30
+    ]
+   },
+   "look": {
+    "mid": [
+     "lead",
+     "partner"
+    ],
+    "offset": [
+     0,
+     -4,
+     0
+    ]
+   },
+   "fov": 40,
+   "ease": "smooth"
+  }
+ ],
+ "cues": [
+  {
+   "cue": "hit",
+   "t": 0,
+   "by": "lead",
+   "bone": 21,
+   "on": "victim",
+   "share": 0,
+   "heavy": true
+  },
+  {
+   "cue": "hitstop",
+   "t": 0,
+   "frames": 4
+  },
+  {
+   "cue": "shake",
+   "t": 0,
+   "strength": 1.6,
+   "frames": 10
+  },
+  {
+   "cue": "sfx",
+   "t": 0,
+   "id": 31
+  },
+  {
+   "cue": "hit",
+   "t": 12,
+   "by": "lead",
+   "bone": 21,
+   "on": "victim",
+   "share": 5
+  },
+  {
+   "cue": "sfx",
+   "t": 12,
+   "id": 21
+  },
+  {
+   "cue": "voice",
+   "t": 12,
+   "role": "lead",
+   "kind": "exert",
+   "line": 78
+  },
+  {
+   "cue": "hit",
+   "t": 22,
+   "by": "lead",
+   "bone": 21,
+   "on": "victim",
+   "share": 5
+  },
+  {
+   "cue": "sfx",
+   "t": 22,
+   "id": 24
+  },
+  {
+   "cue": "hit",
+   "t": 32,
+   "by": "lead",
+   "bone": 35,
+   "on": "victim",
+   "share": 5
+  },
+  {
+   "cue": "sfx",
+   "t": 32,
+   "id": 21
+  },
+  {
+   "cue": "hit",
+   "t": 45,
+   "by": "lead",
+   "bone": 11,
+   "on": "victim",
+   "share": 10,
+   "heavy": true
+  },
+  {
+   "cue": "hitstop",
+   "t": 45,
+   "frames": 5
+  },
+  {
+   "cue": "shake",
+   "t": 45,
+   "strength": 2.0,
+   "frames": 10
+  },
+  {
+   "cue": "sfx",
+   "t": 45,
+   "id": 31
+  },
+  {
+   "cue": "aura",
+   "role": "lead",
+   "t0": 64,
+   "t1": 381,
+   "color": [
+    190,
+    110,
+    255
+   ]
+  },
+  {
+   "cue": "beam",
+   "role": "lead",
+   "charge": 72,
+   "fire": 108,
+   "stop": 344,
+   "scale": [
+    [
+     108,
+     0.518
+    ],
+    [
+     258,
+     0.814
+    ],
+    [
+     259,
+     1.036
+    ],
+    [
+     344,
+     1.48
+    ]
+   ],
+   "from_bone": 31,
+   "aim": {
+    "actor": "victim",
+    "bone": 31
+   },
+   "travel": 5,
+   "color": [
+    190,
+    110,
+    255
+   ]
+  },
+  {
+   "cue": "voice",
+   "t": 84,
+   "role": "lead",
+   "kind": "shout",
+   "line": 80,
+   "named": {
+    "bt4": {
+     "226": 87
+    }
+   }
+  },
+  {
+   "cue": "sfx",
+   "t": 108,
+   "id": 51
+  },
+  {
+   "cue": "hitstop",
+   "t": 113,
+   "frames": 3
+  },
+  {
+   "cue": "shake",
+   "t": 113,
+   "strength": 1.2,
+   "frames": 10
+  },
+  {
+   "cue": "flash",
+   "t": 113,
+   "frames": 4,
+   "color": [
+    230,
+    190,
+    255
+   ],
+   "peak": 0.45
+  },
+  {
+   "cue": "voice",
+   "t": 116,
+   "role": "victim",
+   "kind": "exert",
+   "line": 53
+  },
+  {
+   "cue": "shake",
+   "t": 152,
+   "strength": 0.6,
+   "frames": 24
+  },
+  {
+   "cue": "voice",
+   "t": 190,
+   "role": "lead",
+   "kind": "exert",
+   "line": 66
+  },
+  {
+   "cue": "shake",
+   "t": 206,
+   "strength": 1.0,
+   "frames": 8
+  },
+  {
+   "cue": "aura",
+   "role": "partner",
+   "t0": 218,
+   "t1": 381,
+   "color": [
+    190,
+    110,
+    255
+   ]
+  },
+  {
+   "cue": "voice",
+   "t": 230,
+   "role": "partner",
+   "kind": "shout",
+   "line": 80,
+   "named": {
+    "bt3": {
+     "31": 87,
+     "34": 87
+    },
+    "bt4": {
+     "31": 87,
+     "68": 87,
+     "208": 91
+    }
+   }
+  },
+  {
+   "cue": "beam",
+   "role": "partner",
+   "charge": 231,
+   "fire": 254,
+   "stop": 344,
+   "scale": [
+    0.74,
+    1.48
+   ],
+   "from_bone": 31,
+   "aim": {
+    "actor": "victim",
+    "bone": 31
+   },
+   "travel": 5,
+   "color": [
+    190,
+    110,
+    255
+   ]
+  },
+  {
+   "cue": "flash",
+   "t": 259,
+   "frames": 5,
+   "color": [
+    230,
+    190,
+    255
+   ],
+   "peak": 0.5
+  },
+  {
+   "cue": "shake",
+   "t": 259,
+   "strength": 1.4,
+   "frames": 10
+  },
+  {
+   "cue": "shake",
+   "t": 264,
+   "strength": 0.8,
+   "frames": 9
+  },
+  {
+   "cue": "shake",
+   "t": 274,
+   "strength": 1.25,
+   "frames": 9
+  },
+  {
+   "cue": "shake",
+   "t": 284,
+   "strength": 1.7,
+   "frames": 9
+  },
+  {
+   "cue": "shake",
+   "t": 292,
+   "strength": 2.15,
+   "frames": 9
+  },
+  {
+   "cue": "shake",
+   "t": 299,
+   "strength": 2.6,
+   "frames": 9
+  },
+  {
+   "cue": "voice",
+   "t": 302,
+   "role": "lead",
+   "kind": "shout",
+   "line": 79
+  },
+  {
+   "cue": "shake",
+   "t": 306,
+   "strength": 2.8,
+   "frames": 12
+  },
+  {
+   "cue": "voice",
+   "t": 326,
+   "role": "victim",
+   "kind": "exert",
+   "line": 54
+  },
+  {
+   "cue": "burst",
+   "t": 338,
+   "at": {
+    "actor": "victim",
+    "bone": 17
+   },
+   "radius": 42,
+   "share": 75
+  },
+  {
+   "cue": "hitstop",
+   "t": 338,
+   "frames": 4
+  },
+  {
+   "cue": "flash",
+   "t": 338,
+   "frames": 2,
+   "color": [
+    255,
+    255,
+    255
+   ],
+   "peak": 0.86,
+   "silhouette": true
+  },
+  {
+   "cue": "flash",
+   "t": 339,
+   "frames": 10,
+   "color": [
+    255,
+    255,
+    255
+   ],
+   "peak": 0.68
+  },
+  {
+   "cue": "shake",
+   "t": 338,
+   "strength": 5.0,
+   "frames": 20
+  },
+  {
+   "cue": "sfx",
+   "t": 338,
+   "id": 73
+  },
+  {
+   "cue": "sfx",
+   "t": 113,
+   "id": 31,
+   "role": "victim"
+  }
+ ],
+ "captions": [
+  {
+   "t0": 0,
+   "t1": 12,
+   "text": "contact"
+  },
+  {
+   "t0": 12,
+   "t1": 45,
+   "text": "sword and kick string"
+  },
+  {
+   "t0": 45,
+   "t1": 62,
+   "text": "kick-away"
+  },
+  {
+   "t0": 62,
+   "t1": 108,
+   "text": "Galick Gun"
+  },
+  {
+   "t0": 108,
+   "t1": 150,
+   "text": "catch"
+  },
+  {
+   "t0": 150,
+   "t1": 176,
+   "text": "pushed back"
+  },
+  {
+   "t0": 176,
+   "t1": 224,
+   "text": "Vegeta comes down"
+  },
+  {
+   "t0": 224,
+   "t1": 259,
+   "text": "Vegeta joins"
+  },
+  {
+   "t0": 259,
+   "t1": 306,
+   "text": "deadlock"
+  },
+  {
+   "t0": 306,
+   "t1": 338,
+   "text": "overpower"
+  },
+  {
+   "t0": 338,
+   "t1": 384,
+   "text": "father and son"
+  }
+ ]
+}

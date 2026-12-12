@@ -12,6 +12,9 @@
 #include "sys/randf.h"
 #include "battle/tag_post_view.h"
 #include "battle/tag_stage.h"
+#ifdef PORT
+#include "battle/tag_options.h"
+#endif
 
 /*
  * Battle screen effects, 0x245F58..0x248F28. See include/battle/stg_c.h for the overview.
@@ -840,6 +843,15 @@ void StgTint_Start(u32 slot, s32 dir, f32 seconds) {
     if (slot >= STG_TINT_COUNT) {
         slot = 0;
     }
+#ifdef PORT
+    { /* Mod Settings > Cinematics > Darken the Scene During Specials off: the dark wash of a special never starts
+         (one setting for the whole match: online it is the host's). */
+        extern s32 TagTeam_Active(void);
+        if (slot == 0 && dir == 0 && TagTeam_Active() && !Port_TagOption(TAG_OPT_SPECIAL_DARKEN)) {
+            return;
+        }
+    }
+#endif
     tint = &gStgTint.slot[slot];
     if (!(tint->flags & STG_TINT_ON)) {
         if (dir == 1) {

@@ -107,6 +107,8 @@ extern void EftEmit_KillAll(EftRSet *set, EftRState *state);
 extern s32 EftEmit_UpdateAlive(EftRSet *set, EftRState *state);
 extern void EftEmit_SetNode(EftRNodes *nodes, s32 slot, s32 node, EftRVec *pos);
 extern void EftEmit_RefreshFixedNodes(s32 objId, EftRNodes *nodes);
+extern s32 TagAttack_IsPlaying(void);
+extern s32 TagAttack_AllowKiBlast(void);
 extern f32 EftEmit_GetTrailWidth(EftRState *state);
 extern s32 EftEmit_HasWidth2(EftRSet *set);
 extern f32 EftEmit_GetWidth2(EftRState *state);
@@ -862,10 +864,12 @@ void EftCharge_Update(EftRTask *task) {
         BtlCharApi_GetNodePos(*owner, 3, &w->pos);
         if (w->flags & EFT_CHARGE_BURST) {
             if (!(w->flags & EFT_CHARGE_BURST_DONE)) {
+            extern f32 TagAttack_ChargeFx(s32, s32);   /* a tag attack's ki charge: its shock wave's size */
+            f32 ring = TagAttack_ChargeFx(*owner, 1);
             w->mask |= 2;
             nodes = &w->nodes;
             EftEmit_SetNode(nodes, 1, 3, NULL);
-            ScrWarp_Spawn(*owner, &w->pos, 0.8f, 10.0f, 50.0f, 10.0f, 0.5f);
+            if (ring > 0.0f) ScrWarp_Spawn(*owner, &w->pos, 0.8f * ring, 10.0f, 50.0f * ring, 10.0f, 0.5f);
             w->flags |= EFT_CHARGE_BURST_DONE;
             } else {
  nodes = &w->nodes;
@@ -874,6 +878,11 @@ void EftCharge_Update(EftRTask *task) {
  nodes = &w->nodes;
         }
         EftEmit_RefreshFixedNodes(w->objId, nodes);
+        {   /* a tag attack's ki charge grows, then bursts at its own size (tag_attack.c) */
+            extern f32 TagAttack_ChargeFx(s32, s32);
+            f32 k = TagAttack_ChargeFx(w->objId, 0), b = BtlCharApi_GetHeight(w->objId) / 19.35f;
+            if (k > 0.0f) w->scale = (b < 0.5f ? 0.5f : b) * k;
+        }
         EftCharge_SpawnParts(w->objId, task, w->set);
         if (w->flags & EFT_CHARGE_END) {
             w->timer += 1.0f;
@@ -1152,7 +1161,7 @@ void EftKiBlast_Init(EftRTask *task, EftRArg *arg) {
     EftEmit_SetNode(&w->nodes, 1, arg->node, NULL);
     EftEmit_RefreshFixedNodes(arg->objId, &w->nodes);
     w->endFrames = EftEmit_GetEndFrames(w->set);
-    if (BtlCharApi_IsLockedOn(arg->objId)) {
+    if (BtlCharApi_IsLockedOn(arg->objId) && !TagAttack_IsPlaying()) {
         w->flags |= EFT_KIBLAST_HOMING;
     }
     BtlTask_SetOwnerTag(task, BtlScene_CharOwnerTag(arg->objId));
@@ -1325,7 +1334,11 @@ void EftKiBlastMgr_Update(EftRTask *task) {
 /* Launches one ki blast (BtlFx_FireKiBlast, once per shot of the volley): a task in the owner's list of
    kind 1 (ki blast type 0) or 2 (any other type). Nothing happens when the list is full. */
 void EftKiBlast_Fire(EftRArg arg) {
-    void *list = EftChar_GetList(arg.objId, arg.type == 0 ? 1 : 2);
+    void *list;
+    if (TagAttack_IsPlaying() && !TagAttack_AllowKiBlast()) {
+        return;
+    }
+    list = EftChar_GetList(arg.objId, arg.type == 0 ? 1 : 2);
 
     if (list != NULL) {
         BtlTaskList_AddTail(list, &gEftKiBlastClass, &arg);

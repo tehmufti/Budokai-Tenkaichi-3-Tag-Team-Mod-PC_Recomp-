@@ -137,6 +137,33 @@ int Port_TagClashTest(void) { return getenv("BT3_TAG_TEST_CLASH")!=NULL; }
 int Port_TagControlsTest(void) { const char *v=getenv("BT3_TAG_TEST_CONTROLS");return v?atoi(v):0; }
 int Port_TagMultiBeamTest(void) { return getenv("BT3_TAG_TEST_MULTI_BEAMS")!=NULL; }
 int Port_TagBeamAssistTest(void) { return getenv("BT3_TAG_TEST_BEAM_ASSIST")!=NULL; }
+/* BT3_TAG_TEST_TAG_ATTACK=<case>: the tag attack fixture (src/battle/tag_attack_test.c). */
+int Port_TagAttackTest(void) { const char *v=getenv("BT3_TAG_TEST_TAG_ATTACK");return v?atoi(v):0; }
+int Port_TagAttackTestValue(int index) {
+    /* BT3_TAG_TEST_TAG_ATTACK_ARGS=a,b,c,...: fixture parameters, -1 when absent. */
+    const char *s=getenv("BT3_TAG_TEST_TAG_ATTACK_ARGS");int i=0,v;
+    while(s && *s) {
+        v=atoi(s);
+        if(i++==index) return v;
+        s=strchr(s,',');if(s)s++;
+    }
+    return -1;
+}
+void Port_TagAttackTrace(int event,int plan,int a,int b,int c) {
+    extern unsigned gGsFrame;
+    if(getenv("BT3_TAG_TEST_TAG_ATTACK") || getenv("BT3_TAG_TRACE"))
+        fprintf(stderr,"tagattack event=%d plan=%d a=%d b=%d c=%d frame=%u\n",event,plan,a,b,c,gGsFrame);
+}
+/* BT3_TAG_SHOTS=<prefix>: the fixture asks for pictures of the window (gs_gpu.c takes them). */
+static volatile int tagShotPending=-1;
+void Port_TagAttackShot(int tick) { if(getenv("BT3_TAG_SHOTS")) tagShotPending=tick; }
+int Port_TagAttackShotTake(char *name,int size) {
+    int tick=tagShotPending;
+    if(tick<0) return 0;
+    tagShotPending=-1;
+    snprintf(name,size,"%s%04d.ppm",getenv("BT3_TAG_SHOTS"),tick);
+    return 1;
+}
 void Port_TagAssistTrace(int actor,int state,int action,int tick) {
     if(getenv("BT3_TAG_TEST_BEAM_ASSIST"))
         fprintf(stderr,"tagassist actor=%d state=%d action=%x tick=%d\n",actor,state,action,tick);

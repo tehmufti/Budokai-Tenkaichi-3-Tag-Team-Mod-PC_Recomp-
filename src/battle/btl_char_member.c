@@ -149,6 +149,12 @@ void BtlMember_LoadParams(BtlMemberChr *chr, s32 member, s32 init, f32 healthPct
             g->healthMax -= 10000;
         }
         g->healthMax = BtlUtil_Max(g->healthMax, 10000);
+#ifdef PORT
+        { /* Mod Settings health handicap of this fighter, for every form it takes (tag_rules.c). */
+            extern s32 TagTeam_Active(void), TagRules_HealthMax(s32, s32);
+            if (TagTeam_Active()) g->healthMax = TagRules_HealthMax(chr->side, g->healthMax);
+        }
+#endif
     }
     g->kiMax = 100000;
     g->blastMax = gBtlChars->paramTbl[m->chara].blastStocks * 100000;

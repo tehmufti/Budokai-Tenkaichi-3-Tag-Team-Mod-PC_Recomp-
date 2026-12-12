@@ -31,6 +31,9 @@ static long sLargest; /* the largest added stage file */
    not offered), it is the game's own size, so nothing about the game's memory changes. BT3_STAGE_BUF=<bytes>
    names a size (testing: a stage put in a disc stage's place through the mods folder). */
 #define PORT_STAGE_BUF_GAME 0x6CB800
+/* The Japanese executable (SLPS_258.15, at 0x127EA0) reserves 0x6DE000: two of that disc's stage files are larger
+   than the USA buffer (pzs3us1/00374, 7,199,360 bytes, and 00396). */
+#define PORT_STAGE_BUF_GAME_JP 0x6DE000
 #define PORT_STAGE_BUF_MAX 0x4000000 /* 64 MB: a larger buffer than the game's is not in its heap (Port_GameBigAlloc) */
 static char sDir[256]; /* the folder the stages are in (plat_extras.c) */
 static char sFiles[PORT_STAGE_MAX][128];
@@ -212,7 +215,8 @@ int PortStages_Alias(const char *rel, char *out, unsigned n) {
 int Port_StageBufSize(void) {
     extern int Port_NetSession(void); /* gs/net.c */
     const char *e = getenv("BT3_STAGE_BUF");
-    long size = PORT_STAGE_BUF_GAME;
+    long game = PortGame_Region() == 2 ? PORT_STAGE_BUF_GAME_JP : PORT_STAGE_BUF_GAME;
+    long size = game;
 
     PortStages_Init();
     if (e != NULL) {
@@ -220,8 +224,8 @@ int Port_StageBufSize(void) {
     } else if (!Port_NetSession() && sLargest > size) {
         size = sLargest;
     }
-    if (size < PORT_STAGE_BUF_GAME) {
-        size = PORT_STAGE_BUF_GAME;
+    if (size < game) {
+        size = game;
     }
     if (size > PORT_STAGE_BUF_MAX) {
         size = PORT_STAGE_BUF_MAX;

@@ -10,6 +10,7 @@
 #include <string>
 #include <mutex>
 #include "imgui.h"
+#include "imgui_internal.h"
 #include "ui.h"
 #include "../../../include/battle/tag_hud_data.h"
 #include "../../../include/battle/tag_options.h"
@@ -20,6 +21,9 @@
 
 extern "C" void Port_SettingSave(const char *, int);
 extern "C" void Port_SettingsWrite(void);
+extern "C" int PortGame_IsBT4(void);
+extern "C" int TagGuide_Text(int,int,char *,int);      // tag_guide_text.c
+extern "C" const char *Port_TagGuideTitle(int);
 const char *TagHud_Name(int);
 static SDL_SpinLock lock;
 static TagHudState latest;
@@ -154,8 +158,9 @@ void TagHud_Settings() {
     ImGui::SeparatorText(Port_TagText("Mod Settings"));
     for(int group=0;group<TAG_OPTION_GROUP_COUNT;group++) {
         if(!ImGui::TreeNode(Port_TagText(tagOptionGroups[group]))) continue;
-        for(int i=0;i<TAG_OPT_COUNT;i++) {
-            auto o=tagOptionInfo[i]; if(o.group!=group) continue;
+        for(int k=0;k<TAG_OPT_COUNT;k++) {
+            int i=TagOption_ListId(k);
+            auto o=tagOptionInfo[i]; if(o.group!=group || !TagOption_Shown(i,PortGame_IsBT4())) continue;
             o.label=Port_TagText(o.label);o.help=Port_TagText(o.help);
             ImGui::BeginDisabled(TagNet_Active() && !TagOption_IsPresentation(i));
             int value=Port_TagOption(i); bool changed=false;
@@ -167,7 +172,8 @@ void TagHud_Settings() {
                 changed=ImGui::SliderFloat(o.label,&seconds,0,3,Port_TagText("%.1f seconds"));
                 value=(int)std::round(seconds*10);
             }
-            else if(i==TAG_OPT_TARGET_BUTTON || i==TAG_OPT_LOCKOFF_BUTTON) changed=tag_combo(o.label,&value,"Select\0L3\0R3\0Start\0Up\0Right\0Down\0Left\0L2\0R2\0L1\0R1\0Triangle\0Circle\0Cross\0Square\0");
+            else if(i==TAG_OPT_CPU_REVIVE) changed=tag_combo(o.label,&value,"Off\0Sometimes\0Often\0");
+            else if(i==TAG_OPT_TARGET_BUTTON || i==TAG_OPT_LOCKOFF_BUTTON || i==TAG_OPT_REVIVE_ASK_BUTTON || i==TAG_OPT_REVIVE_SEND_BUTTON) changed=tag_combo(o.label,&value,"Select\0L3\0R3\0Start\0Up\0Right\0Down\0Left\0L2\0R2\0L1\0R1\0Triangle\0Circle\0Cross\0Square\0");
             else if(i==TAG_OPT_MENU_BUTTON) changed=tag_combo(o.label,&value,"Select\0L3\0R3\0Start\0L2\0R2\0L1\0R1\0Square\0");
             else if(i==TAG_OPT_TARGET_HOLD || i==TAG_OPT_LOCKOFF_HOLD) {
                 float seconds=value/100.0f;
@@ -175,13 +181,33 @@ void TagHud_Settings() {
                 value=(int)std::round(seconds*100);
             }
             else if(i==TAG_OPT_TARGET_ORDER) changed=tag_combo(o.label,&value,"Left to right\0Nearest first\0Selection order\0");
+            else if(i==TAG_OPT_TAG_ATTACK_COST) changed=tag_combo(o.label,&value,"Meter only\0+ 1 blast stock each\0+ 2 blast stocks each\0+ 2 ki bars each\0");
             else if(i==TAG_OPT_TARGET_ATTACKER) changed=tag_combo(o.label,&value,"Never\0Press during warning\0When hit\0");
             else if(i==TAG_OPT_TARGET_AFTER_KO) changed=tag_combo(o.label,&value,"Nearest camera centre\0Game default\0");
+            else if(i==TAG_OPT_TAG_DAMAGE_SCALING) changed=tag_combo(o.label,&value,"Same for everyone\0By enemy toughness\0");
+            else if(i>=TAG_OPT_TAG_DAMAGE_DOUBLE_FINISH && i<=TAG_OPT_TAG_DAMAGE_BLUE_GALICK) {
+                // An attack's own damage in the steps of its menu row; 0 is the general amount.
+                changed=ImGui::SliderInt(o.label,&value,o.min,o.max,value>0?"%d":Port_TagText("General amount"));
+                value=(value+o.step/2)/o.step*o.step;
+            }
+            else if(i==TAG_OPT_TAG_ATTACK_CPU) changed=tag_combo(o.label,&value,"On\0Answer players only\0Off\0");
+            else if(i==TAG_OPT_TAG_CHASE_METER) changed=tag_combo(o.label,&value,"Each chase fills it (8 %)\0No change\0A chase costs 25 %\0");
             else if(o.max==1) { bool on=value!=0; changed=ImGui::Checkbox(o.label,&on); value=on; }
             else if(i==TAG_OPT_UNLOCKED_HUD) changed=tag_combo(o.label,&value,"Show\0Only with one enemy\0Hide\0");
             else if(i==TAG_OPT_TARGET_STYLE) changed=tag_combo(o.label,&value,"Arrow\0Ring\0Corner reticle\0Arrow and ring\0");
             else if(i==TAG_OPT_TARGET_STICK) changed=tag_combo(o.label,&value,"Off\0Hold target button and flick\0Flick alone\0");
             else if(i==TAG_OPT_OUTNUMBERED) changed=tag_combo(o.label,&value,"Off\0Balanced\0Strong\0Custom\0");
+            else if(i==TAG_OPT_CPU_LEVEL_ALLIES || i==TAG_OPT_CPU_LEVEL_ENEMIES)
+                changed=tag_combo(o.label,&value,PortGame_IsBT4()?"Game default\0Easy\0Normal\0Hard\0Very Hard\0Z Hard\0":
+                                                                  "Game default\0Very Weak\0Weak\0Normal\0Strong\0Very Strong\0");
+            else if(i==TAG_OPT_MESSAGE_POSITION) changed=tag_combo(o.label,&value,"Usual places\0Under your health bar\0");
+            else if(i==TAG_OPT_TAUNT_BUTTON) changed=tag_combo(o.label,&value,"Off\0Select\0Select + Up\0Select + Down\0");
+            else if(i==TAG_OPT_RUMBLE_ELIMINATION) changed=tag_combo(o.label,&value,"KO\0KO or ring-out\0Ring-outs only\0");
+            else if(i>=TAG_OPT_HEALTH_P1 && i<=TAG_OPT_HEALTH_CPU_ENEMIES) {
+                float factor=value/100.0f;
+                changed=ImGui::SliderFloat(o.label,&factor,0.5f,3.0f,"x%.2f");
+                value=(int)std::round(factor*4)*25;
+            }
             else changed=ImGui::SliderInt(o.label,&value,o.min,o.max);
             if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s",o.help);
             if(changed) Port_TagOptionSet(i,value);
@@ -196,16 +222,37 @@ void TagHud_Settings() {
         ImGui::TreePop();
     }
     ImGui::TextWrapped("%s",Port_TagText("Choose targeting and menu buttons here. F1 > Controls binds those buttons to keys or gamepad inputs for each player. Controller Setup assigns devices to players. Target and lock-off buttons replace their normal battle actions."));
+    // The player's guide (also Modded Modes > How to Play): first steps, and how to play online.
+    for(int page=0;page<2;page++) {
+        if(!ImGui::TreeNode(Port_TagGuideTitle(page))) continue;
+        for(int line=0;line<9;line++) {
+            char text[320];
+            if(TagGuide_Text(page,line,text,sizeof(text))) ImGui::BulletText("%s",text);
+        }
+        ImGui::TreePop();
+    }
 }
 extern "C" void Port_TagOptionFormat(int id,int v,unsigned output,int size) {
     if(id<0||id>=TAG_OPT_COUNT||size<1)return;
     char *p=(char *)(uintptr_t)output;
     const char *label=nullptr;
+    if(id>=TAG_OPT_TAG_DAMAGE_DOUBLE_FINISH && id<=TAG_OPT_TAG_DAMAGE_BLUE_GALICK) {   // an attack's own damage
+        if(v<=0)snprintf(p,size,"%s",Port_TagText("General amount"));
+        else snprintf(p,size,Port_TagText("%d.%02d health bars"),v/10000,(v%10000)/100);
+        return;
+    }
     switch(id) {
-    case TAG_OPT_TARGET_BUTTON:case TAG_OPT_LOCKOFF_BUTTON:label=TagControl_Name(v);break;
+    case TAG_OPT_TAG_DAMAGE_SCALING:label=v?"By enemy toughness":"Same for everyone";break;
+    case TAG_OPT_TARGET_BUTTON:case TAG_OPT_LOCKOFF_BUTTON:
+    case TAG_OPT_REVIVE_ASK_BUTTON:case TAG_OPT_REVIVE_SEND_BUTTON:label=TagControl_Name(v);break;
+    case TAG_OPT_CPU_REVIVE:{static const char *s[]={"Off","Sometimes","Often"};label=s[std::clamp(v,0,2)];break;}
+    case TAG_OPT_TAG_ATTACK_CPU:{static const char *s[]={"On","Answer players only","Off"};label=s[std::clamp(v,0,2)];break;}
+    case TAG_OPT_TAG_CHASE_METER:{static const char *s[]={"Each chase fills it (8 %)","No change","A chase costs 25 %"};label=s[std::clamp(v,0,2)];break;}
+    case TAG_OPT_TAG_CHASE_LINKS:snprintf(p,size,"%d",v);return;
     case TAG_OPT_MENU_BUTTON:label=TagControl_Name(TagControl_MenuButton(v));break;
     case TAG_OPT_TARGET_HOLD:case TAG_OPT_LOCKOFF_HOLD:snprintf(p,size,Port_TagText("%d.%02d seconds"),v/100,v%100);return;
     case TAG_OPT_TARGET_ORDER:{static const char *s[]={"Left to right","Nearest first","Selection order"};label=s[v];break;}
+    case TAG_OPT_TAG_ATTACK_COST:{static const char *s[]={"Meter only","+ 1 blast stock each","+ 2 blast stocks each","+ 2 ki bars each"};label=s[v&3];break;}
     case TAG_OPT_TARGET_ATTACKER:{static const char *s[]={"Never","Press during warning","When hit"};label=s[v];break;}
     case TAG_OPT_TARGET_AFTER_KO:label=v?"Game default":"Nearest camera centre";break;
     case TAG_OPT_TARGET_STICK:{static const char *s[]={"Off","Hold target button and flick","Flick the right stick"};label=s[v];break;}
@@ -222,6 +269,18 @@ extern "C" void Port_TagOptionFormat(int id,int v,unsigned output,int size) {
     case TAG_OPT_REVIVE_RADIUS:case TAG_OPT_BEAM_ASSIST_RANGE:case TAG_OPT_REVIVE_WAVE_HEIGHT:snprintf(p,size,Port_TagText("%d units"),v);return;
     case TAG_OPT_REVIVE_STOCKS:snprintf(p,size,Port_TagText("%d blast stocks"),v);return;
     case TAG_OPT_GIANT_ARMOR:snprintf(p,size,"%d",v);return;
+    case TAG_OPT_CPU_LEVEL_ALLIES:case TAG_OPT_CPU_LEVEL_ENEMIES:{
+        static const char *bt3[]={"Very Weak","Weak","Normal","Strong","Very Strong"},*bt4[]={"Easy","Normal","Hard","Very Hard","Z Hard"};
+        label=v<=0?"Game default":(PortGame_IsBT4()?bt4:bt3)[std::min(v,5)-1];break;}
+    case TAG_OPT_HEALTH_P1:case TAG_OPT_HEALTH_P2:case TAG_OPT_HEALTH_P3:case TAG_OPT_HEALTH_P4:
+    case TAG_OPT_HEALTH_CPU_ALLIES:case TAG_OPT_HEALTH_CPU_ENEMIES:snprintf(p,size,"x%d.%02d",v/100,v%100);return;
+    case TAG_OPT_MESSAGE_POSITION:label=v?"Under your health bar":"Usual places";break;
+    case TAG_OPT_TAUNT_BUTTON:{static const char *s[]={"Off","Select","Select + Up","Select + Down"};label=s[std::clamp(v,0,3)];break;}
+    case TAG_OPT_RUMBLE_ENTRY_SECONDS:snprintf(p,size,Port_TagText("%d seconds"),v);return;
+    case TAG_OPT_RUMBLE_MIN_FIELD:snprintf(p,size,Port_TagText(v==1?"%d fighter":"%d fighters"),v);return;
+    case TAG_OPT_RUMBLE_ELIMINATION:{static const char *s[]={"KO","KO or ring-out","Ring-outs only"};label=s[std::clamp(v,0,2)];break;}
+    case TAG_OPT_TAG_ATTACK_SECONDS:snprintf(p,size,Port_TagText("%d seconds"),v);return;
+    case TAG_OPT_TAG_ATTACK_DAMAGE:snprintf(p,size,Port_TagText("%d.%d health bars"),v/10000,(v%10000)/1000);return;
     default:
         if(tagOptionInfo[id].max>2){snprintf(p,size,Port_TagText("%d percent"),v);return;}
         if(tagOptionInfo[id].group==2 && id!=TAG_OPT_CINEMATIC_PAUSE && id!=TAG_OPT_LOCAL_CINEMATICS)label=v?"Shared camera":"Keep player views";
@@ -278,6 +337,57 @@ static void bar(ImDrawList *d,float x,float y,float w,float h,float fill,ImU32 c
     d->AddRectFilled(ImVec2(x-1,y-1),ImVec2(x+w+1,y+h+1),IM_COL32(4,10,18,235),2);
     d->AddRectFilled(ImVec2(x,y),ImVec2(x+w,y+h),IM_COL32(35,45,58,240),1);
     if(fill>0) d->AddRectFilled(ImVec2(x,y),ImVec2(x+w*clamp(fill),y+h),color,1);
+}
+// ---- The tag meter and the tag attack lines, as the PCSX2 version draws them (bt3 / bt4 tools: tag_rush_hud.py,
+// tag_options.py). Lettering in the game's own style (fight_panels_ui.cpp game_text): the first of the game's fonts
+// (fonts.tsv), a dark outline, a soft shadow down and right, the fill shaded from top to bottom; squeezed across as
+// the game's HUD is in a wide picture (gs_draw.c), so it keeps its place and shape beside the gauges.
+ImFont *Ui_FontBold(void);   // ui.cpp
+extern "C" int Port_IsWide(void), Port_AspectMilli(void), Port_HudLayout(void), Port_HudSwap(void);
+struct TagInk {ImU32 top,bottom;};
+static const TagInk kTagGold={IM_COL32(0xFA,0xF2,0x9C,255),IM_COL32(0xE6,0x80,0x2C,255)};   // caption when full
+static const TagInk kTagBlue={IM_COL32(0xD6,0xF2,0xFF,255),IM_COL32(0x46,0x9E,0xF2,255)};   // caption while it fills
+static const TagInk kTagPale={IM_COL32(0xFF,0xF8,0xB8,255),IM_COL32(0xF0,0xA8,0x40,255)};   // calls, offers, hints
+static const TagInk kTagWhite={IM_COL32(0xFF,0xFF,0xFF,255),IM_COL32(0xD8,0xD8,0xCC,255)};  // the attack's name
+static const TagInk kTagRed={IM_COL32(0xFF,0xB4,0xA0,255),IM_COL32(0xE4,0x30,0x24,255)};    // a refused call
+// One line, the top of its capitals at y, cap = capital height, squeeze = horizontal factor (px). Returns its width.
+static float tag_line(ImDrawList *d,float x,float y,float cap,float squeeze,TagInk ink,const char *s,float room=1e9f) {
+    ImFont *f=Ui_FontBold();
+    if(f==NULL) f=ImGui::GetFont();
+    if(!s[0] || cap<2.0f) return 0;
+    ImFontBaked *bk=f->GetFontBaked(48.0f);
+    ImFontGlyph *g=bk?bk->FindGlyph((ImWchar)'H'):NULL;
+    float capAt48=g&&g->Y1>g->Y0?g->Y1-g->Y0:48*0.7f, topAt48=g?g->Y0:48*0.2f;
+    float size=48.0f*cap/capAt48;
+    float width=f->CalcTextSizeA(size,1e9f,0,s).x*squeeze;
+    if(width>room && room>8) {size*=room/width; cap*=room/width; width=room;}
+    float pen=y-topAt48*size/48.0f;
+    float border=std::max(1.0f,cap/6.0f);
+    int v0=d->VtxBuffer.Size;
+    for(int k=0;k<12;k++) {   // the shadow: the outlined letters, down and to the right, soft
+        float an=k*6.2831853f/12;
+        d->AddText(f,size,ImVec2(x+cap*0.16f+cosf(an)*border*1.3f,pen+cap*0.14f+sinf(an)*border*1.3f),IM_COL32(0,0,0,60),s);
+    }
+    for(int k=0;k<12;k++) {   // the outline
+        float an=k*6.2831853f/12;
+        d->AddText(f,size,ImVec2(x+cosf(an)*border,pen+sinf(an)*border),IM_COL32(0x2C,0x15,0x1B,255),s);
+    }
+    int v1=d->VtxBuffer.Size;
+    d->AddText(f,size,ImVec2(x,pen),IM_COL32_WHITE,s);
+    ImGui::ShadeVertsLinearColorGradientKeepAlpha(d,v1,d->VtxBuffer.Size,ImVec2(x,y),ImVec2(x,y+cap),ink.top,ink.bottom);
+    if(squeeze!=1.0f) for(int k=v0;k<d->VtxBuffer.Size;k++) d->VtxBuffer[k].pos.x=x+(d->VtxBuffer[k].pos.x-x)*squeeze;
+    return width;
+}
+static void tag_upper(char *s) { for(;*s;s++) if(*s>='a'&&*s<='z') *s=(char)(*s-'a'+'A'); }
+// The width tag_line gives the same line (for a centered one).
+static float tag_line_width(float cap,float squeeze,const char *s) {
+    ImFont *f=Ui_FontBold();
+    if(f==NULL) f=ImGui::GetFont();
+    if(!s[0] || cap<2.0f) return 0;
+    ImFontBaked *bk=f->GetFontBaked(48.0f);
+    ImFontGlyph *g=bk?bk->FindGlyph((ImWchar)'H'):NULL;
+    float capAt48=g&&g->Y1>g->Y0?g->Y1-g->Y0:48*0.7f;
+    return f->CalcTextSizeA(48.0f*cap/capAt48,1e9f,0,s).x*squeeze;
 }
 static void marker(ImDrawList *d,ImVec2 p,float sc,ImU32 color) {
     if(!Port_TagOption(TAG_OPT_STYLED_HUD)) {
@@ -448,6 +558,14 @@ void TagHud_Draw() {
         d->AddText(font,size,ImVec2(x,y),color,banner);
         d->AddText(font,size,ImVec2(x+std::max(1.0f,size*0.025f),y),color,banner);
     }
+    // Tag attack flashes belong to the scene, not to the indicators: drawn even when those are hidden.
+    if(!s.paused) for(int v=0;v<(s.shared?1:s.views);v++) {
+        const TagHudView &view=s.view[v];
+        unsigned c=view.tagFlash;
+        if(!view.visible || (c>>24)==0) continue;
+        int x=s.shared?0:view.rect[0],y=s.shared?0:view.rect[1],w=s.shared?512:view.rect[2],h=s.shared?448:view.rect[3];
+        d->AddRectFilled(point(x,y),point(x+w,y+h),IM_COL32(c&255,(c>>8)&255,(c>>16)&255,c>>24));
+    }
     if(!s.shown || s.paused || Port_TagOption(TAG_OPT_HIDE_ALL_HUD)) return;
     const bool onlineObserver=TagNet_Active() && TagNet_Observer();
     int views=s.shared?1:s.views;
@@ -551,26 +669,190 @@ void TagHud_Draw() {
             }
         }
 
+        // "Mod Messages: under your health bar" puts the messages below in one column right of the native reserve
+        // portraits, under the gauges (where the fusion lines already are), instead of their usual places.
+        const bool under=Port_TagOption(TAG_OPT_MESSAGE_POSITION)!=0;
+        const float columnScale=w==512&&h==448?1.0f:0.5f;
+        const float columnX=begin.x+94*sx*columnScale;
+        float columnY=begin.y+78*sy*columnScale;
+        struct Message {char text[128];ImU32 color;float fill;};
+        Message messages[6];int messageCount=0;
+        auto message=[&](const char *t,ImU32 color,float fill=-1) {
+            if(messageCount<6) {snprintf(messages[messageCount].text,sizeof(messages[0].text),"%s",t);
+                messages[messageCount].color=color;messages[messageCount++].fill=fill;}
+        };
         if(view.reviveBody>=0) {
             const auto &body=s.actors[view.reviveBody];
-            int missing=std::max(0,s.reviveCost-a.stocks/100000);
-            if(missing) snprintf(label,sizeof(label),Port_TagText("Need %d blast stock%s to revive"),missing,missing==1?"":"s");
+            int cost=s.reviveCost,have=a.stocks/100000,missing=std::max(0,cost-have);
+            // The prompt says what a revival costs and, in red, when this fighter cannot pay it yet.
+            if(missing) snprintf(label,sizeof(label),Port_TagText(cost==1?"Need 1 blast stock to revive - you have %d":
+                "Need %d blast stocks to revive - you have %d"),cost==1?have:cost,have);
+            else if(cost>0) snprintf(label,sizeof(label),Port_TagText(cost==1?"Reviving - %d%% (costs 1 blast stock)":
+                "Reviving - %d%% (costs %d blast stocks)"),body.reviveTicks*100/std::max(1,s.reviveDuration),cost);
             else snprintf(label,sizeof(label),Port_TagText("Reviving - %d%%"),body.reviveTicks*100/std::max(1,s.reviveDuration));
-            float available=end.x-begin.x-2*margin;
-            float width=std::min(available,ImGui::GetFont()->CalcTextSizeA(18*sc,10000,0,label).x);
-            float x=(begin.x+end.x-width)*.5f,y=end.y-77*sc;
-            if(Port_TagOption(missing?TAG_OPT_REVIVE_COST_TEXT:TAG_OPT_REVIVE_PROGRESS_TEXT))
-                text(d,x,y,9*sc,IM_COL32(110,255,210,255),label,available);
-            if(!missing) bar(d,(begin.x+end.x)*.5f-42*sc,y+25*sc,84*sc,5*sc,
-                (float)body.reviveTicks/std::max(1,s.reviveDuration),IM_COL32(100,255,200,255),1);
+            const ImU32 color=missing?IM_COL32(255,110,90,255):IM_COL32(110,255,210,255);
+            const bool shown=Port_TagOption(missing?TAG_OPT_REVIVE_COST_TEXT:TAG_OPT_REVIVE_PROGRESS_TEXT)!=0;
+            const float progress=(float)body.reviveTicks/std::max(1,s.reviveDuration);
+            if(under) {
+                if(shown) message(label,color,missing?-1:progress);
+                else if(!missing) message("",color,progress);
+            } else {
+                float available=end.x-begin.x-2*margin;
+                float width=std::min(available,ImGui::GetFont()->CalcTextSizeA(18*sc,10000,0,label).x);
+                float x=(begin.x+end.x-width)*.5f,y=end.y-77*sc;
+                if(shown) text(d,x,y,9*sc,color,label,available);
+                if(!missing) bar(d,(begin.x+end.x)*.5f-42*sc,y+25*sc,84*sc,5*sc,progress,IM_COL32(100,255,200,255),1);
+            }
         }
         // Observers have no control actor. Never index actors[-1] or offer
         // another participant's fusion/assist/takeover controls to a viewer.
         const bool controls=view.controlActor>=0 && view.controlActor<s.count && !onlineObserver;
         const int request=controls?s.actors[view.controlActor].fusionRequest:-1;
+        const int tagOffer=controls?s.actors[view.controlActor].tagOffer:-1;
+        // The tag meter and its lines as the PCSX2 version places them (tag_rush_hud.py, tag_options.py), in the
+        // HUD's own pixels (512 x 448) of the subject's status panel, moved as gs_draw.c moves the game's HUD: narrowed
+        // about its anchor in a wide picture, half size in a split view. One view: the caption at FULL_X, FULL_LABEL,
+        // the bar 9 below it, 64 wide; the lines from FULL_X at MSG_ROW, 12 apart. Split views: caption and bar in
+        // the panel's room right of the ki bars (SPLIT_X, SPLIT_Y, SPLIT_ROOM; a narrow room takes the smaller
+        // caption, then "TAG"), the lines at 8, 70 of the view. tagTop is kept for the revive orders (0: no tag
+        // line at the bottom any more), tagBottom is the lowest pixel of the meter and its lines.
+        float tagTop=0,tagBottom=0;
+        const bool tagBt4=PortGame_IsBT4()!=0;
+        const bool fullView=w==512&&h==448;
+        const float narrow=Port_IsWide()?1333.333f/(float)Port_AspectMilli():1.0f;
+        const bool middleHud=Port_HudLayout()==2;
+        const bool mirrored=fullView && (((a.team&1)!=0)!=(Port_HudSwap()!=0));   // the subject's panel on the right
+        auto hudX=[&](float X,bool right)->float {
+            float pivot=middleHud?256.0f:right?512.0f:0.0f, xn=pivot+(X-pivot)*narrow, inset=0;
+            if(fullView) return x+xn;
+            if(y==0&&w==256&&x==0&&right) inset=-12;
+            if(y==0&&w==256&&x==256&&!right) inset=12;
+            if(w==512&&h==224) inset=right?256.0f:0.0f;
+            return x+inset+xn*0.5f;
+        };
+        auto hudY=[&](float Y)->float {return fullView?y+Y:y+Y*0.5f;};
+        const float fullX=tagBt4?111:123, fullLabel=tagBt4?66:38, msgRow=tagBt4?84:56;
+        const float splitX=tagBt4?140:122, splitY=tagBt4?40:30, splitRoom=tagBt4?100:122;
+        const bool smallViews=!fullView && s.views>=3;
+        if(s.tagAttacks && Port_TagOption(TAG_OPT_TAG_ATTACK_METER) && !view.spectating && !a.down) {
+            float units=6, mw, lx, ly, barY;   // logical pixels of the window (512 x 448)
+            bool compact=false;
+            if(fullView) {
+                mw=64*narrow; lx=mirrored?hudX(512-fullX-64,true):hudX(fullX,false); ly=hudY(fullLabel); barY=ly+9;
+            } else {
+                mw=std::min(64.0f,splitRoom*0.5f*narrow);
+                units=mw>=54?6:5; compact=mw<45;
+                lx=hudX(splitX,false); ly=hudY(splitY)+3; barY=ly+1.5f*units;
+            }
+            const bool ready=a.tagMeter>=1000;
+            tag_line(d,begin.x+(lx-x)*sx,begin.y+(ly-y)*sy,6.25f*units/6*sy,narrow*sx/sy,ready?kTagGold:kTagBlue,
+                Port_TagText(compact?"TAG":"TAG ATTACK"),(x+w-lx)*sx);
+            const float bx=begin.x+(lx-x)*sx, by=begin.y+(barY-y)*sy, bw=mw*sx;
+            bar(d,bx,by,bw,4*sy,a.tagMeter/1000.0f,ready?IM_COL32(255,216,80,255):IM_COL32(80,192,255,255));
+            tagBottom=by+6*sy;
+            if(a.tagCostKind>0) {
+                // Cost pips right of the meter: blast-stock badges or ki bars, lit for what the fighter has.
+                const float ps=sy*units/6;
+                for(int k=0;k<a.tagCostNeed;k++) {
+                    const bool lit=k<a.tagCostHave;
+                    const float pw=(a.tagCostKind==2?9:7)*ps*narrow, ph=7*ps;
+                    const float px=bx+bw+(4+k*(a.tagCostKind==2?11:9))*ps*narrow+bw*0.03f, py=by+2*sy-ph*0.5f;
+                    const ImU32 c=a.tagCostKind==2?(lit?IM_COL32(120,255,120,255):IM_COL32(45,80,45,210))
+                                                 :(lit?IM_COL32(255,200,60,255):IM_COL32(80,62,28,210));
+                    if(a.tagCostKind==2) {
+                        d->AddRectFilled(ImVec2(px-1,py+1),ImVec2(px+pw+1,py+ph-1),IM_COL32(20,20,20,220),2*ps);
+                        d->AddRectFilled(ImVec2(px,py+2),ImVec2(px+pw,py+ph-2),c,2*ps);
+                    } else {
+                        d->AddCircleFilled(ImVec2(px+pw*0.5f,py+ph*0.5f),ph*0.5f+1,IM_COL32(20,20,20,220),16);
+                        d->AddCircleFilled(ImVec2(px+pw*0.5f,py+ph*0.5f),ph*0.5f,c,16);
+                    }
+                }
+            }
+        }
+        {
+            // The lines, one group at a time as PCSX2 draws them: a refused call (red) > the subject's own call
+            // ("CALLING <partner>:" and the attack) > a teammate's call ("<caller> CALLS:", the attack, how to join)
+            // > the Left / Right hint while Charge Ki is held with a full meter.
+            char lines[3][160]; TagInk inks[3]; int n=0;
+            if(controls && !view.spectating && a.chasePrompt>0) {
+                // The team chase's prompt (tag_chase.h; PCSX2: tag_chase.py DRAW) before every other line, alone: in a
+                // player's own view, "CROSS: CHASE" or "TRIANGLE: TEAM FINISH" flashing white and gold, and under it
+                // the window's draining bar (full while his teammate still chases). Team Chase: Larger Center Prompt:
+                // the same, larger (10 units), in the middle of the view at 62/256 of its height.
+                char line[96];
+                snprintf(line,sizeof(line),"%s",Port_TagText(a.chasePrompt==1?"CROSS: CHASE":"TRIANGLE: TEAM FINISH"));
+                tag_upper(line);
+                const TagInk ink=a.chaseGold?kTagGold:kTagWhite;
+                const float fill=a.chaseWindow>0?(float)a.chaseTicks/(float)a.chaseWindow:0.0f;
+                const ImU32 gold=IM_COL32(255,216,80,255);
+                if(Port_TagOption(TAG_OPT_TAG_CHASE_LARGE_HUD)) {
+                    const float units=10, cx=x+w*0.5f, cy=y+h*62.0f/256.0f, cap=6.25f*units/6*sy, squeeze=narrow*sx/sy;
+                    const float room=end.x-begin.x-2*margin, tw=std::min(tag_line_width(cap,squeeze,line),room);
+                    tag_line(d,begin.x+(cx-x)*sx-tw*0.5f,begin.y+(cy-y)*sy,cap,squeeze,ink,line,room);
+                    bar(d,begin.x+(cx-32*narrow-x)*sx,begin.y+(cy+12*units/6+1-y)*sy,64*narrow*sx,3*sy,fill,gold);
+                } else {
+                    const float units=smallViews?5:6;
+                    const float lx=fullView?(mirrored?hudX(512-fullX-200,true):hudX(fullX,false)):x+8;
+                    // Leave space for First Attack above the normal damage counter.
+                    // Tighten the gap to the timer only in that split-screen layout.
+                    const bool counters=!fullView && Port_TagOption(TAG_OPT_NATIVE_HUD) &&
+                        (Port_TagOption(TAG_OPT_COMBO_METER) || Port_TagOption(TAG_OPT_DAMAGE_METER));
+                    const float ly=y+(fullView?msgRow:(counters?38:70));
+                    const float timerY=ly+(counters?10:13);
+                    tag_line(d,begin.x+(lx-x)*sx,begin.y+(ly-y)*sy,6.25f*units/6*sy,narrow*sx/sy,ink,line,
+                        end.x-(begin.x+(lx-x)*sx)-margin);
+                    bar(d,begin.x+(lx-x)*sx,begin.y+(timerY-y)*sy,64*narrow*sx,3*sy,fill,gold);
+                    tagBottom=std::max(tagBottom,begin.y+(timerY+4-y)*sy);
+                }
+            } else if(controls && a.tagRefuse>0) {
+                const int need=a.tagCostNeed;
+                if(a.tagRefuseWho<0) {
+                    if(a.tagCostKind==2) snprintf(lines[n],160,Port_TagText("NEED %d KI BARS"),need);
+                    else if(need==1) snprintf(lines[n],160,"%s",Port_TagText("NEED 1 BLAST STOCK"));
+                    else snprintf(lines[n],160,Port_TagText("NEED %d BLAST STOCKS"),need);
+                } else {
+                    const char *name=TagHud_Name(a.tagRefuseWho);
+                    if(a.tagCostKind==2) snprintf(lines[n],160,Port_TagText("%s NEEDS %d KI BARS"),name,need);
+                    else if(need==1) snprintf(lines[n],160,Port_TagText("%s NEEDS 1 BLAST STOCK"),name);
+                    else snprintf(lines[n],160,Port_TagText("%s NEEDS %d BLAST STOCKS"),name,need);
+                }
+                inks[n++]=kTagRed;
+            } else if(controls && a.tagCallMate>=0 && a.tagCallName[0]) {
+                snprintf(lines[n],160,Port_TagText("CALLING %s:"),TagHud_Name(a.tagCallMate)); inks[n++]=kTagPale;
+                snprintf(lines[n],160,"%s",Port_TagText(a.tagCallName)); inks[n++]=kTagWhite;
+            } else if(tagOffer>=0 && tagOffer<s.count && s.actors[view.controlActor].tagMeter>=1000) {
+                const auto &me=s.actors[view.controlActor];
+                const bool second=me.tagOfferPlan>=0 && Port_TagOption(TAG_OPT_TAG_ATTACK_SECOND);
+                char who[48];
+                if(s.actors[tagOffer].player>=0) snprintf(who,sizeof(who),"P%d",s.actors[tagOffer].player+1);
+                else snprintf(who,sizeof(who),"%s",TagHud_Name(s.actors[tagOffer].chara));
+                snprintf(lines[n],160,Port_TagText("%s CALLS:"),who); inks[n++]=kTagPale;
+                snprintf(lines[n],160,"%s",Port_TagText(second?me.tagOfferName:"TAG ATTACK")); inks[n++]=kTagWhite;
+                snprintf(lines[n],160,"%s",Port_TagText(second?"CHARGE KI + TRIANGLE + LEFT/RIGHT: JOIN":
+                                                                "CHARGE KI + TRIANGLE + LEFT: JOIN")); inks[n++]=kTagPale;
+            } else if(controls && a.tagHintLeft>=0 && a.tagHintRight>=0) {
+                char t[64];
+                snprintf(t,sizeof(t),"%s",Port_TagText(a.tagHintLeftName));
+                snprintf(lines[n],160,Port_TagText("LEFT: %s"),t); inks[n++]=kTagPale;
+                snprintf(t,sizeof(t),"%s",Port_TagText(a.tagHintRightName));
+                snprintf(lines[n],160,Port_TagText("RIGHT: %s"),t); inks[n++]=kTagPale;
+            }
+            if(n) {
+                const float units=smallViews?5:6;
+                float lx=fullView?(mirrored?hudX(512-fullX-200,true):hudX(fullX,false)):x+8;
+                float ly=fullView?y+msgRow:y+70;
+                for(int k=0;k<n;k++) {
+                    tag_upper(lines[k]);
+                    tag_line(d,begin.x+(lx-x)*sx,begin.y+(ly+12*k-y)*sy,6.25f*units/6*sy,narrow*sx/sy,inks[k],lines[k],
+                        end.x-(begin.x+(lx-x)*sx)-margin);
+                }
+                tagBottom=std::max(tagBottom,begin.y+(ly+12*(n-1)+8-y)*sy);
+            }
+        }
         if(request>=0 && request<s.count && Port_TagOption(TAG_OPT_FUSION_REQUEST_TEXT)) {
             snprintf(label,sizeof(label),Port_TagText("P%d requests fusion - press R3"),s.actors[request].player+1);
-            text(d,begin.x+margin,end.y-38*sc,9*sc,IM_COL32(255,220,120,255),label,end.x-begin.x-2*margin);
+            if(under) message(label,IM_COL32(255,220,120,255));
+            else text(d,begin.x+margin,end.y-38*sc,9*sc,IM_COL32(255,220,120,255),label,end.x-begin.x-2*margin);
         }
         if(a.fusionBody>=0) {
             // The left edge below the gauge belongs to the native reserve
@@ -578,6 +860,7 @@ void TagHud_Draw() {
             const float nativeScale=w==512&&h==448?1.0f:0.5f;
             const float fusionX=begin.x+94*sx*nativeScale;
             float fusionY=begin.y+78*sy*nativeScale;
+            if(tagBottom>0) fusionY=std::max(fusionY,tagBottom+3*sc);   // below the tag meter and its lines
             const float fusionWidth=end.x-fusionX-margin;
             const auto gold=IM_COL32(255,220,120,255);
             const float width=std::min(148*sc,fusionWidth-3*sc);
@@ -604,20 +887,65 @@ void TagHud_Draw() {
                 }
             }
             row=std::max(row,fusionY+6*sc);
+            columnY=std::max(columnY,fusionY);
         }
         if(a.assistAlly>=0 || a.assistPower>100) {
             snprintf(label,sizeof(label),Port_TagText("Beam assist - %d%% power"),a.assistPower);
-            if(Port_TagOption(TAG_OPT_ASSIST_POWER_TEXT))
-                text(d,statusX,row,9*sc,IM_COL32(110,255,210,255),label,statusWidth);
+            if(Port_TagOption(TAG_OPT_ASSIST_POWER_TEXT)) {
+                if(under) message(label,IM_COL32(110,255,210,255));
+                else text(d,statusX,row,9*sc,IM_COL32(110,255,210,255),label,statusWidth);
+            }
         } else if(controls && !view.spectating && a.assistReady>=0 && request<0 && Port_TagOption(TAG_OPT_ASSIST_HINT_TEXT)) {
-            text(d,begin.x+margin,end.y-38*sc,9*sc,IM_COL32(110,255,210,255),
+            if(under) message("R3 - beam assist (1 stock)",IM_COL32(110,255,210,255));
+            else text(d,begin.x+margin,end.y-38*sc,9*sc,IM_COL32(110,255,210,255),
                 "R3 - beam assist (1 stock)",end.x-begin.x-2*margin);
         }
         if(view.spectating && !onlineObserver && Port_TagOption(TAG_OPT_SPECTATOR_HINTS)) {
             char spectatorHint[160];
             snprintf(spectatorHint,sizeof(spectatorHint),Port_TagText(view.takeover>=0?"%s - change view   Square - take over teammate":"%s - change spectator view"),TagControl_Name(Port_TagOption(TAG_OPT_TARGET_BUTTON)));
-            text(d,begin.x+margin,end.y-24*sc,9*sc,IM_COL32(255,220,120,255),
+            if(under) message(spectatorHint,IM_COL32(255,220,120,255));
+            else text(d,begin.x+margin,end.y-24*sc,9*sc,IM_COL32(255,220,120,255),
                 spectatorHint,end.x-begin.x-2*margin);
+        }
+        // CPU revive orders: "ask this CPU to revive me" while down and watching it (in the takeover prompt's place,
+        // one row above it); "send a teammate" while targeting a fallen ally; then the answer for a moment.
+        if(!onlineObserver) {
+            char order[160];
+            const ImU32 gold=IM_COL32(255,220,120,255);
+            // With the revival prompt on screen (centred text at -77, its bar at -52) the send prompt and the answer
+            // go above it: a narrow split-screen view put them across the prompt and its bar.
+            float orderY=view.reviveBody>=0?end.y-98*sc:end.y-52*sc;
+            if(tagTop && orderY>tagTop-16*sc) orderY=tagTop-16*sc;   // above the tag lines
+            if(view.spectating && view.reviveAsk>=0 && view.reviveAsk<s.count && Port_TagOption(TAG_OPT_SPECTATOR_HINTS)) {
+                snprintf(order,sizeof(order),Port_TagText("%s - ask %s to revive you"),
+                    Port_TagText(TagControl_Name(Port_TagOption(TAG_OPT_REVIVE_ASK_BUTTON))),TagHud_Name(s.actors[view.reviveAsk].chara));
+                if(under) message(order,gold);
+                else text(d,begin.x+margin,end.y-38*sc,9*sc,gold,order,end.x-begin.x-2*margin);
+            }
+            if(!view.spectating && view.sendBody>=0 && view.sendHelper>=0 && view.sendHelper<s.count &&
+               Port_TagOption(TAG_OPT_REVIVE_PROGRESS_TEXT)) {
+                snprintf(order,sizeof(order),Port_TagText("%s - send %s to revive"),
+                    Port_TagText(TagControl_Name(Port_TagOption(TAG_OPT_REVIVE_SEND_BUTTON))),TagHud_Name(s.actors[view.sendHelper].chara));
+                if(under) message(order,IM_COL32(110,255,210,255));
+                else text(d,begin.x+margin,orderY,9*sc,IM_COL32(110,255,210,255),order,end.x-begin.x-2*margin);
+            }
+            if(view.orderNote>0) {
+                const char *who=view.orderActor>=0 && view.orderActor<s.count?TagHud_Name(s.actors[view.orderActor].chara):"";
+                snprintf(order,sizeof(order),Port_TagText(view.orderNote==1?"%s is coming to revive":
+                    view.orderNote==2?"%s cannot revive right now":"No teammate can revive right now"),who);
+                ImU32 color=view.orderNote==1?IM_COL32(110,255,210,255):IM_COL32(255,110,90,255);
+                if(under) message(order,color);
+                else text(d,begin.x+margin,orderY-14*sc,9*sc,color,order,end.x-begin.x-2*margin);
+            }
+        }
+        if(messageCount) columnY=std::max(columnY,tagBottom+2*sc);   // below the tag meter and its refusal line
+        for(int k=0;k<messageCount;k++) {
+            const float columnWidth=end.x-columnX-margin;
+            if(messages[k].text[0]) {text(d,columnX,columnY,8*sc,messages[k].color,messages[k].text,columnWidth);columnY+=19*sc;}
+            if(messages[k].fill>=0) {
+                bar(d,columnX,columnY,std::min(110*sc,columnWidth-3*sc),5*sc,messages[k].fill,IM_COL32(100,255,200,255),1);
+                columnY+=12*sc;
+            }
         }
         d->PopClipRect();
     }

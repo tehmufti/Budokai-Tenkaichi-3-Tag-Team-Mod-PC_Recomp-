@@ -369,6 +369,19 @@ void BtlChar_UpdateLookAlt(BtlCtlChr *chr) {
 
 /* Runs the head tracking unless BtlParam_GetFlags has bit 0x20; action 0x99 uses the second variant. */
 s32 BtlChar_UpdateHead(BtlCtlChr *chr) {
+#ifdef PORT
+    {
+        /* A tag attack poses its fighters' heads itself (plan targets within the chest's limits, or the clip's
+           own head): the native tracking eases out. */
+        extern s32 TagAttack_HeadMode(s32);
+        if (TagAttack_HeadMode(chr->objId)) {
+            BtlCtlObj *obj = BtlChar_GetObj(chr);
+            obj->headBlend *= 0.7f;
+            obj->neckBlend *= 0.7f;
+            return 0;
+        }
+    }
+#endif
     if (!(BtlParam_GetFlags(chr) & 0x20)) {
         if (*BtlMember_GetActive(chr) == 0x99) {
             BtlChar_UpdateLookAlt(chr);

@@ -2,6 +2,9 @@
 #include "battle/tag_lobby.h"
 #include "common.h"
 #include "battle/btl_char_coll.h"
+#ifdef PORT
+extern s32 TagTeam_LockedOff(s32);
+#endif
 
 /*
  * Fighter hit reactions, 0x1CA6D0..0x1CDCA8: what a fighter does when the hit detection (0x1AF740..0x1B10F0)
@@ -141,11 +144,16 @@ extern s32 BtlSkill_GetGuardDamage(BtlCollChr *chr, s32 slot, s32 arg2);
 extern s32 BtlSkill_GetFrames(BtlCollChr *chr, s32 slot);  /* stun frames */
 
 /* Starts a throw: fills the attacker's throw block, copies it to the victim and marks both. */
+#ifdef PORT
+extern s32 Port_SturdyClothes(void *chr); /* src/battle/tag_rules.c */
+#endif
 s32 BtlColl_StartThrow(BtlCollChr *atk, BtlCollChr *def, s32 slot, u32 techFlags) {
     s32 pick = 0;
     s32 back;
     f32 yaw;
 
+    { extern s32 TagAttack_RushContact(void *, void *, s32);   /* a tag attack's dash caught somebody */
+      if (TagAttack_RushContact(atk, def, slot)) return 0; }
     if (!TagTeam_CanContact(atk->side, def->side)) return 0;
     if (atk->react.id >= 3) {
         return 0;
@@ -199,13 +207,21 @@ s32 BtlColl_StartThrow(BtlCollChr *atk, BtlCollChr *def, s32 slot, u32 techFlags
     atk->thr.unk44 = 0;
     atk->thr.unk48 = 0;
     if (techFlags & 0x2000) {
-        if (BtlMember_GetActiveGauge(atk)->unk20 == 0) {
+        if (BtlMember_GetActiveGauge(atk)->unk20 == 0
+#ifdef PORT
+            && !Port_SturdyClothes((void *)atk) /* BT4 Sturdy Clothes: as already torn (the BT4 executable) */
+#endif
+            ) {
             atk->thr.unk48 = 1;
         }
     }
     atk->thr.unk4C = 0;
     if (techFlags & 0x80000) {
-        if (BtlMember_GetActiveGauge(def)->unk20 == 0) {
+        if (BtlMember_GetActiveGauge(def)->unk20 == 0
+#ifdef PORT
+            && !Port_SturdyClothes((void *)def)
+#endif
+            ) {
             atk->thr.unk4C = 1;
         }
     }
@@ -691,7 +707,13 @@ s32 BtlColl_HitByBlast(BtlCollChr *chr, BtlCollHit *hit) {
         BtlEvent_Raise(hit->atk->side, 0x36);
         break;
     }
+#ifdef PORT
+    /* (no lock-on from a hit while the fighter is locked off: between gauntlet waves a blast of the enemy that just
+       fell can still land, and must not point the fighter back at the empty field) */
+    if (!BtlChar_TestFlag(chr, 0x93) && !TagTeam_LockedOff(chr->side)) {
+#else
     if (!BtlChar_TestFlag(chr, 0x93)) {
+#endif
         BtlChar_SetHeldFlag(chr, 5);
     }
     return 1;
@@ -866,7 +888,11 @@ void BtlColl_ApplyRushHit(BtlCollChr *chr, BtlCollChr *atk, BtlCollHit *hit, s32
             BtlChar_ClearFlag(chr, 5);
         }
     } else {
+#ifdef PORT
+        if (!BtlChar_TestFlag(chr, 0x93) && !TagTeam_LockedOff(chr->side)) { /* (as above) */
+#else
         if (!BtlChar_TestFlag(chr, 0x93)) {
+#endif
             BtlChar_SetHeldFlag(chr, 5);
         }
     }

@@ -34,7 +34,10 @@ void TagFusion_MatrixTick(s32 tick) {
         return;
     }
     if(Port_TagFusionRematch()&&seen[0]&&tick>=200) {
-        restarted=tick;Battle_Restart();return;
+        /* The results menu's Fight Again route: BATTLE_FLAG_RESTART, served at the top of the next battle frame
+           (btl_seq.c). Calling Battle_Restart from inside this tick reset the fighters after this frame's draw
+           lists were built, so the frame then drew a model whose textures the restart had just released. */
+        restarted=tick;Battle_GetWork()->flags|=BATTLE_FLAG_RESTART;return;
     }
     if(tick<20) for(i=0;i<TagTeam_Count();i++) {
         BtlMgrChr *c=BtlChar_Get(i);

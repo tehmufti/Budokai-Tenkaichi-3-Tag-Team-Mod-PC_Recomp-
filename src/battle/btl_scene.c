@@ -240,6 +240,12 @@ void BtlScene_Draw(s32 first) {
     }
     EftGfx_UpdateClipPlanes();
     BtlTaskList_Draw(gBtlScene->root);
+#ifdef PORT
+    {   /* tag attack balls and charge glows, in this view */
+        extern void TagAttack_DrawBalls(void);
+        TagAttack_DrawBalls();
+    }
+#endif
 }
 
 /* Returns entry idx of the offset table at the start of common file 3 (gCommonRes->data[1]). */
@@ -543,6 +549,8 @@ s32 BtlScene_IsEffectStopped(s32 objId, s32 kind) {
  * - An inline helper for the first switch (five shapes): 39 to 50. */
 s32 BtlScene_IsEffectHidden(s32 objId, s32 kind) {
     s32 result = 0;
+    { extern s32 TagAttack_FusionShowsFx(s32); /* a tag fusion's effects ride on its hidden lead */
+      if (TagAttack_FusionShowsFx(objId)) return 0; }
 
     if (BtlCharApi_IsHidden(objId)) {
         switch (kind) {

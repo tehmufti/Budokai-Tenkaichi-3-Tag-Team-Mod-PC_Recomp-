@@ -740,7 +740,8 @@ void BtlBodyHit_Update(void) {
     for (i = 0; i < TagTeam_Count(); i++) {
         a = BtlObj_Get(BattleSide_GetObjId(i));
         for (j = 0; j < TagTeam_Count(); j++) {
-            if (TagTeam_IsEnemy(i, j) && TagTeam_CanContact(i,j)) BtlBodyHit_Test(a, BtlObj_Get(BattleSide_GetObjId(j)));
+            extern s32 TagRules_CanHarm(s32, s32); /* (teammates too with friendly fire) */
+            if (TagRules_CanHarm(i, j) && TagTeam_CanContact(i,j)) BtlBodyHit_Test(a, BtlObj_Get(BattleSide_GetObjId(j)));
         }
     }
 }
@@ -989,7 +990,8 @@ void EftDet_FighterPass(void) {
                 target=-1;
                 for (candidate=0;candidate<TagTeam_Count();candidate++) {
                     EftDetShape probe=original;
-                    if (!TagTeam_IsEnemy(rec->objId,candidate) || !TagTeam_IsAlive(candidate) || !TagTeam_CanContact(rec->objId,candidate)) continue;
+                    extern s32 TagRules_CanHarm(s32, s32);
+                    if (!TagRules_CanHarm(rec->objId,candidate) || !TagTeam_IsAlive(candidate) || !TagTeam_CanContact(rec->objId,candidate)) continue;
                     obj=BtlObj_Get(BattleSide_GetObjId(candidate));
                     if (test[probe.type](obj,&probe) && probe.dist<distance) {
                         target=candidate; nearest=probe; distance=probe.dist;

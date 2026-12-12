@@ -1066,7 +1066,8 @@ void BtlHit_TestHit(HitChr *chr) {
     for(i=0;i<(multi?BtlChar_GetCount():1);i++) {
         s32 victim=multi?i:locked;
         HitChr *opp;
-        if(multi && !TagTeam_IsEnemy(actor,victim))continue;
+        extern s32 TagRules_CanHarm(s32,s32); /* (teammates too with friendly fire) */
+        if(multi && !TagRules_CanHarm(actor,victim))continue;
         if(!TagTeam_CanContact(actor,victim))continue;
         if(!TagContact_Has(actor,victim) && !(victim==locked && BtlChar_TestFlag(chr,0x65)))continue;
         contactActor=actor;contactVictim=victim;opp=BtlChar_Get(victim);

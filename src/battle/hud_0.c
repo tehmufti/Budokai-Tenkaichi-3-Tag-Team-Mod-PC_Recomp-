@@ -6,6 +6,8 @@
 #include "battle/tag_team.h"
 static BtlMenu tagResultMenu;
 static BtlMenuItem tagResultItems[7];
+static BtlMenu tagRumblePauseMenu;
+static BtlMenuItem tagRumblePauseItems[8];
 #endif
 
 /*
@@ -109,6 +111,10 @@ BtlMenu *PauseMenu_GetMenu(s32 which) {
         case 0:
             if (!BattleReplay_IsActive()) {
                 menu = &gPauseMenuVersus;
+#ifdef PORT
+                { extern s32 TagRumble_Active(void);
+                  if(TagRumble_Active() && tagRumblePauseMenu.count>0) menu=&tagRumblePauseMenu; }
+#endif
             } else if (!BattleReplay_IsLoaded()) {
                 menu = &gPauseMenuReplayRec;
             } else {
@@ -339,6 +345,25 @@ void PauseMenu_Init(void) {
             s32 id=gPauseMenuResultVersus.items[i].id;
             if(id==0xE || id==0x18 || id==0x17) continue;
             tagResultItems[tagResultMenu.count++]=gPauseMenuResultVersus.items[i];
+        }
+        /* Royal Rumble runs under mode 0 (Versus pause menu): inject "Fight Again" (id 0xC) right before Character Select (id 0xF). */
+        if (gPauseMenuVersus.count > 0 && gPauseMenuVersus.count < 8 &&
+            gPauseMenuMode6.count > 4 && gPauseMenuMode6.items[4].id == 0xC) {
+            s32 hasRetry = 0, inserted = 0;
+            BtlMenuItem retryItem = gPauseMenuMode6.items[4];
+            retryItem.text[0] = retryItem.text[1] = 3;
+            tagRumblePauseMenu = gPauseMenuVersus;
+            tagRumblePauseMenu.items = tagRumblePauseItems;
+            tagRumblePauseMenu.count = 0;
+            for (i = 0; i < gPauseMenuVersus.count; i++) if (gPauseMenuVersus.items[i].id == 0xC) hasRetry = 1;
+            for (i = 0; i < gPauseMenuVersus.count; i++) {
+                if (!hasRetry && !inserted && gPauseMenuVersus.items[i].id == 0xF) {
+                    tagRumblePauseItems[tagRumblePauseMenu.count++] = retryItem;
+                    inserted = 1;
+                }
+                tagRumblePauseItems[tagRumblePauseMenu.count++] = gPauseMenuVersus.items[i];
+            }
+            if (!hasRetry && !inserted) tagRumblePauseItems[tagRumblePauseMenu.count++] = retryItem;
         }
     }
     {

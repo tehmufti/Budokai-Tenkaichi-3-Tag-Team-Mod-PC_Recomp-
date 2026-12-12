@@ -1,6 +1,7 @@
 /* Bridge the immutable online room into the game's native battle setup. */
 #ifdef PORT
 #include "common.h"
+#include "battle/battle.h"
 #include "battle/tag_team.h"
 #include "battle/tag_session.h"
 #include "battle/tag_fusion.h"
@@ -39,6 +40,13 @@ void TagOnline_SaveScope(s32 enter) {
         memcpy(gSaveData,&offlineSave,SAVE_SIZE);saveScoped=0;
         PortGame_OnlineCustom(0);
     }
+}
+/* Online, a pause menu only takes input away from its owner. The team prompts read the pads
+   directly, so they need the same guard as BtlInput_Sample. */
+s32 TagOnline_MenuPad(s32 player) {
+    extern s32 BtlPause_GetMenuPad(void);
+    return player >= 0 && (Battle_GetWork()->flags & BATTLE_FLAG_PAUSE_MENU) &&
+           TagNet_Active() && player == BtlPause_GetMenuPad();
 }
 void TagOnline_Seed(void) {
     TagNetConfig c;unsigned seed[4];s32 i;TagNet_CopyConfig((u32)&c);
@@ -138,6 +146,10 @@ unsigned long long TagOnline_Digest(void) {
     p=(unsigned char *)&gPortRandNext;for(j=0;j<8;j++)h=(h^p[j])*1099511628211ull;
     TagNet_Audit(-2,(u32)&gPortRandNext,8);
     {extern unsigned long long TagLobby_Digest(void);h^=TagLobby_Digest();}
+    if (TagTeam_Active() && !TagLobby_Practice()) {
+        extern unsigned long long TagAttack_Digest(unsigned long long), TagChase_Digest(unsigned long long);
+        h = TagChase_Digest(TagAttack_Digest(h));
+    }
     return h;
 }
 #endif

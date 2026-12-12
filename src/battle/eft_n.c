@@ -643,18 +643,20 @@ void EftAuraTask_Draw(EftNTask *task) {
     EftAuraWork *aura = task->work;
     s32 *objId = &aura->arg.objId;
 
-    if (BtlCharApi_IsHidden(*objId)) {
+    { extern s32 TagAttack_FusionShowsFx(s32); /* a tag fusion's aura rides on its hidden lead */
+      if (BtlCharApi_IsHidden(*objId) && !TagAttack_FusionShowsFx(*objId)) {
         return;
-    }
+    } }
     if (aura->flags & 4) {
         return;
     }
     if (BtlCharApi_IsCamShown(*objId) && BtlCharApi_ObjTestFlagBit21(*objId)) {
         alpha = 0.3f;
     }
-    if (BtlCharApi_IsInTechnique(*objId)) {
+    { extern s32 TagAttack_AuraKeep(s32); /* a tag attack's aura cue holds over a technique cut off by the call */
+      if (BtlCharApi_IsInTechnique(*objId) && !TagAttack_AuraKeep(*objId)) {
         return;
-    }
+    } }
     if (BtlCharApi_IsInRushSequence(*objId)) {
         return;
     }

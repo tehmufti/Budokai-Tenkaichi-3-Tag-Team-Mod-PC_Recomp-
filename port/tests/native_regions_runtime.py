@@ -29,7 +29,7 @@ def match_pad(bt4):
     return ','.join(events)
 
 
-def run(data, locale, picture, mechanic=None, match=False, executable=None):
+def run(data, locale, picture, mechanic=None, match=False, executable=None, stage=None):
     out = ROOT / 'port/build/regional-runtime' / (data.name + '-' + locale)
     out.mkdir(parents=True, exist_ok=True)
     settings = out / 'settings.txt'
@@ -68,6 +68,8 @@ def run(data, locale, picture, mechanic=None, match=False, executable=None):
         env.update(values)
     else:
         env.update(BT3_GS='none', BT3_DEMO='1', BT3_TAG_ROSTER='5,5', BT3_TAG_TRACE='1', BT3_TEST_FRAMES='1800')
+        # A disc's own largest stages must fit (Japan: stages 5 and 27 are larger than the USA buffer).
+        if stage is not None:env['BT3_TEST_STAGE']=str(stage);name='battle-stage%d'%stage
     log = out / (name+'.log')
     with log.open('w', encoding='utf-8') as stream:
         p = subprocess.Popen([str(executable or ROOT/('port/build/bt3.exe' if sys.platform=='win32' else 'port/build/bt3_64'))], cwd=ROOT, env=env, stdout=stream, stderr=subprocess.STDOUT)
@@ -99,7 +101,7 @@ def run(data, locale, picture, mechanic=None, match=False, executable=None):
     elif not picture:
         actors=set(map(int,re.findall(r'tagteam frame=\d+ fighter=(\d+)',text)))
         assert actors==set(range(10)),actors
-        assert 'test frames complete' in text,text[-300:]
+        assert 'test frames complete' in text or (stage is not None and 'bt3: battle finished' in text),text[-300:]
     else:
         from PIL import Image
         Image.open(shot).save(shot.with_suffix('.png'))
@@ -116,5 +118,6 @@ if __name__=='__main__':
     parser.add_argument('--mechanic',choices=['voices','revival','assists','fusion'])
     parser.add_argument('--match',action='store_true')
     parser.add_argument('--exe',type=Path)
+    parser.add_argument('--stage',type=int,help='Plain battle on this stage')
     args=parser.parse_args()
-    run(args.data.resolve(),args.locale,args.picture,args.mechanic,args.match,args.exe)
+    run(args.data.resolve(),args.locale,args.picture,args.mechanic,args.match,args.exe,args.stage)

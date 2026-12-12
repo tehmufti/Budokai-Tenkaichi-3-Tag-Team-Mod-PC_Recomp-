@@ -1,4 +1,10 @@
 #include "common.h"
+#ifdef PORT
+extern void *TagAttack_Tint(void *color, void *store);
+extern void *TagAttack_TintSprite(void *color, void *store);   /* camera-facing glow sprites */
+extern void *TagAttack_SpriteCap(void *tinted, void *pos, f32 w, f32 h);   /* (a firing tag beam's sprite) */
+extern void *TagAttack_TintArea(void *v0, void *v1, void *v2, void *c0, void *c1, void *c2);
+#endif
 #include "battle/eft_fighter_capacity.h"
 #include "battle/eft_b.h"
 #include "sys/gfx_ot.h"
@@ -296,6 +302,11 @@ typedef struct EftBStripPkt {
    smaller than 2 pixels or when any corner leaves the GS drawing area. Sets pos->w to 1. */
 void EftPrim_DrawBillboard(Vec4 *pos, Vec4 *color, s32 layer, s32 noDepth, u64 tex0, f32 w, f32 h, f32 u0, f32 v0,
                            f32 u1, f32 v1, f32 rot, f32 zScale) {
+#ifdef PORT
+    /* a tag attack's beam colour (see BtlTaskList_Draw) */
+    Vec4 tagTint; void *tagOrig = color; void *tagTinted = (color = TagAttack_TintSprite(color, &tagTint));
+    void *tagCap = TagAttack_SpriteCap(color != tagOrig ? color : 0, pos, w, h);
+#endif
     Mtx44 m;
     Vec4 aspect;
     Vec4 a;
@@ -440,6 +451,11 @@ typedef struct EftBVert {
    triangles through the clipping triangle routine 0x131478. Its depth slot is that of `pos`. */
 void EftPrim_DrawQuadDepth(Vec4 *pos, Vec4 *color, s32 arg2, s32 arg3, u64 tex0, f32 w, f32 h, f32 u0, f32 v0, f32 u1,
                            f32 v1, f32 rot) {
+#ifdef PORT
+    /* a tag attack's beam colour (see BtlTaskList_Draw) */
+    Vec4 tagTint; void *tagOrig = color; void *tagTinted = (color = TagAttack_TintSprite(color, &tagTint));
+    void *tagCap = TagAttack_SpriteCap(color != tagOrig ? color : 0, pos, w, h);
+#endif
     EftBVert vert[9];
     Mtx44 m;
     Mtx44 inv;
@@ -486,6 +502,11 @@ void EftPrim_DrawQuadDepth(Vec4 *pos, Vec4 *color, s32 arg2, s32 arg3, u64 tex0,
    first; both forms pass every argument in the same register. */
 void EftPrim_DrawQuadDepthScaled(Vec4 *pos, Vec4 *color, f32 w, f32 h, f32 u0, f32 v0, f32 u1, f32 v1, f32 rot,
                                  s32 arg2, s32 arg3, u64 tex0, f32 zScale) {
+#ifdef PORT
+    /* a tag attack's beam colour (see BtlTaskList_Draw) */
+    Vec4 tagTint; void *tagOrig = color; void *tagTinted = (color = TagAttack_TintSprite(color, &tagTint));
+    void *tagCap = TagAttack_SpriteCap(color != tagOrig ? color : 0, pos, w, h);
+#endif
     EftBVert vert[9];
     Mtx44 m;
     Mtx44 inv;
@@ -530,6 +551,11 @@ void EftPrim_DrawQuadDepthScaled(Vec4 *pos, Vec4 *color, f32 w, f32 h, f32 u0, f
    layers 2 and 3 are layers 0 and 1 drawn with GS context 2. */
 void EftPrim_DrawTriangle(EftBIVec *v0, EftBIVec *v1, EftBIVec *v2, Vec4 *c0, Vec4 *c1, Vec4 *c2, Vec4 *uv0, Vec4 *uv1,
                           Vec4 *uv2, s32 unk1, s32 unk2, s32 layer, s32 z, u64 tex0) {
+#ifdef PORT
+    Vec4 tagTint[3]; void *tagTinted = (c0 = TagAttack_Tint(c0, &tagTint[0]), c1 = TagAttack_Tint(c1, &tagTint[1]),
+                                         c2 = TagAttack_Tint(c2, &tagTint[2]));
+    void *tagArea = TagAttack_TintArea(v0, v1, v2, c0, c1, c2);   /* (a lent beam pack near the camera) */
+#endif
     s32 abe = 1;
     s32 ctx;
     s32 l;
@@ -602,6 +628,135 @@ void EftPrim_DrawTriangle(EftBIVec *v0, EftBIVec *v1, EftBIVec *v2, Vec4 *c0, Ve
     e->tail->next = (OtPrim *)p;
     e->tail = (OtPrim *)p;
 }
+
+#ifdef PORT
+/* Tag attack balls and charge glows (tag_attack.c): one untextured gouraud triangle from projected vertices,
+   colours 0..255 and alpha 0..128, blended like the effect layer it is queued on. */
+void EftPrim_DrawFlatTriangle(EftBIVec *v0, EftBIVec *v1, EftBIVec *v2, Vec4 *c0, Vec4 *c1, Vec4 *c2, s32 layer, s32 z) {
+    static Vec4 one = {0.0f, 0.0f, 1.0f, 0.0f};
+    Vec4 *uv0 = &one, *uv1 = &one, *uv2 = &one;
+    u64 tex0 = 0;
+    s32 abe = 1;
+    s32 ctx;
+    s32 l;
+    EftBTriPkt *p;
+    OtEntry *e;
+
+    if (c0->w <= 0.01f && c1->w <= 0.01f && c2->w <= 0.01f) {
+        return;
+    }
+    if (layer < 0) {
+        layer = 0;
+        abe = 0;
+    }
+    ctx = layer >= 2;
+    p = (EftBTriPkt *)gOtCur;
+    gOtCur = (u32 *)(p + 1);
+    p->prim = ((u64)abe << 6) | ((u64)ctx << 9) | 0x0B;   /* gouraud triangle, untextured */
+    p->dmaTag = 0x20000007;
+    p->vif0 = 0x10000000;
+    p->vif1 = 0x50000007;
+    p->gifTag = 0xC400000000008001;
+    p->regs = 0xF42142142160 + (ctx << 4);
+    p->next = NULL;
+    p->nop = 0;
+    p->rgbaq0.r = c0->x;
+    p->rgbaq0.g = c0->y;
+    p->rgbaq0.b = c0->z;
+    p->rgbaq0.a = c0->w;
+    p->rgbaq0.q = uv0->z;
+    p->rgbaq1.r = c1->x;
+    p->rgbaq1.g = c1->y;
+    p->rgbaq1.b = c1->z;
+    p->rgbaq1.a = c1->w;
+    p->rgbaq1.q = uv1->z;
+    p->rgbaq2.r = c2->x;
+    p->rgbaq2.g = c2->y;
+    p->rgbaq2.b = c2->z;
+    p->rgbaq2.a = c2->w;
+    l = layer;
+    if (l >= 2) {
+        l -= 2;
+    }
+    p->rgbaq2.q = uv2->z;
+    p->tex0 = tex0;
+    p->st0.s = uv0->x;
+    p->st0.t = uv0->y;
+    p->st1.s = uv1->x;
+    p->st1.t = uv1->y;
+    p->st2.s = uv2->x;
+    p->st2.t = uv2->y;
+    p->xyz0.x = v0->x;
+    p->xyz0.y = v0->y;
+    p->xyz0.z = v0->z;
+    p->xyz0.f = 0xFF;
+    p->xyz1.x = v1->x;
+    p->xyz1.y = v1->y;
+    p->xyz1.z = v1->z;
+    p->xyz1.f = 0xFF;
+    p->xyz2.x = v2->x;
+    p->xyz2.y = v2->y;
+    p->xyz2.z = v2->z;
+    p->xyz2.f = 0xFF;
+    if (z < 0) {
+        e = &gOtZ[0].layer[l];
+    } else if (z >= 0x1000) {
+        e = &gOtZ[0xFFF].layer[l];
+    } else {
+        e = &gOtZ[z].layer[l];
+    }
+    e->tail->next = (OtPrim *)p;
+    e->tail = (OtPrim *)p;
+}
+
+/* Queues a GS ALPHA_1 write (A+D) at depth slot z of layer 0: the tag attack balls switch to additive blending
+   (0x48) before their triangles and back to the effects' normal blending (0x44) after them, in the same slot. */
+typedef struct EftBAlphaPkt { u32 dmaTag; struct EftBAlphaPkt *next; u32 vif0, vif1; u64 gifTag, regs, data, addr; } EftBAlphaPkt;
+/* Queues a GS TEST_1 write (A+D) at depth slot z of layer 0: the tag attack balls and glows are drawn over the
+   scene (0x30000: the depth test always passes) and put the effects' depth test (0x50000) back after them. */
+void EftPrim_SetTest(s32 z, u64 test) {
+    EftBAlphaPkt *p;
+    OtEntry *e;
+    p = (EftBAlphaPkt *)gOtCur;
+    gOtCur = (u32 *)(p + 1);
+    p->dmaTag = 0x20000002;
+    p->next = NULL;
+    p->vif0 = 0x10000000;
+    p->vif1 = 0x50000002;
+    p->gifTag = 0x1000000000008001;   /* NLOOP 1, EOP, one register: A+D */
+    p->regs = 0xE;
+    p->data = test;
+    p->addr = 0x47;                   /* TEST_1 */
+    e = &gOtZ[z < 0 ? 0 : z >= 0x1000 ? 0xFFF : z].layer[0];
+    e->tail->next = (OtPrim *)p;
+    e->tail = (OtPrim *)p;
+}
+void EftPrim_SetAlpha(s32 z, u64 alpha) {
+    s32 l = 0;
+    EftBAlphaPkt *p;
+    OtEntry *e;
+    p = (EftBAlphaPkt *)gOtCur;
+    gOtCur = (u32 *)(p + 1);
+    p->dmaTag = 0x20000002;
+    p->next = NULL;
+    p->vif0 = 0x10000000;
+    p->vif1 = 0x50000002;
+    p->gifTag = 0x1000000000008001;   /* NLOOP 1, EOP, one register: A+D */
+    p->regs = 0xE;
+    p->data = alpha;
+    p->addr = 0x42;                   /* ALPHA_1 */
+    if (z < 0) {
+        e = &gOtZ[0].layer[l];
+    } else if (z >= 0x1000) {
+        e = &gOtZ[0xFFF].layer[l];
+    } else {
+        e = &gOtZ[z].layer[l];
+    }
+    e->tail->next = (OtPrim *)p;
+    e->tail = (OtPrim *)p;
+}
+
+#endif
 
 /* 1 when a projected point cannot be drawn: behind the camera or outside the GS drawing area. */
 s32 EftPrim_IsOffScreen(s32 x, s32 y, s32 z) {

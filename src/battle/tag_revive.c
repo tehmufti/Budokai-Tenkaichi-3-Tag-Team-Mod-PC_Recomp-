@@ -10,8 +10,11 @@
 #include "battle/tag_options.h"
 #include "battle/tag_fusion.h"
 #include "battle/tag_assist.h"
+#include "battle/tag_attack.h"
+#include "battle/tag_chase.h"
 #include "battle/tag_revive.h"
 #include "battle/stg_a.h"
+#include "battle/tag_rules.h"
 
 extern void *memset(void *, s32, u32);
 extern BtlMgrChr *BtlChar_Get(s32);
@@ -95,6 +98,8 @@ void TagRevive_Reset(void) {
     memset(trainingHp,0,sizeof(trainingHp));
     memset(trainingQuiet,0,sizeof(trainingQuiet));
     for (i=0;i<TAG_TEAM_CAPACITY;i++) helper[i]=-1;
+    TagRules_Reset();
+    TagCpuRevive_Reset();
 }
 static s32 busy(BtlMgrChr *c) {
     return BtlCharApi_IsInRushSequence(c->objId) || BtlCharApi_IsChanging(c->objId);
@@ -116,12 +121,17 @@ void TagTraining_Update(void) {
     for(i=0;i<TagTeam_Count();i++) {
         BtlMgrChr *c=BtlChar_Get(i);
         BtlMgrGauge *g=BtlMember_GetActiveGauge(c);
+        /* A long charge or a wait for a chase input is still part of the combo. Keep the
+           whole recovery delay for after the move, independently for each participant. */
+        s32 inTag=TagAttack_Participant(i) || TagChase_Participant(i);
+        if(inTag) trainingQuiet[i]=0;
         if(TagFusion_Hidden(i) || TagAssist_Active(i)) continue;
         if(trainingHp[i]>g->health) trainingQuiet[i]=0;
         trainingHp[i]=g->health;
         if(busy(c) || BtlChar_IsFrozen(c)) continue;
         if(Port_TagOption(TAG_OPT_TRAIN_KI)) g->ki=g->kiMax;
         if(Port_TagOption(TAG_OPT_TRAIN_STOCKS)) g->blast=g->blastMax;
+        if(inTag) continue;
         if(trainingQuiet[i]<60) trainingQuiet[i]++;
         if(trainingQuiet[i]>=60 && (g->health<=0 || Port_TagOption(TAG_OPT_TRAIN_HEALTH))) {
             s32 dead=g->health<=0;
@@ -134,7 +144,10 @@ void TagTraining_Update(void) {
 void TagRevive_Update(void) {
     s32 i,j, used=0, count=TagTeam_Count(), hit[TAG_TEAM_CAPACITY];
     enabled = TagRevive_Enabled(); duration=Port_TagOption(1)*30; cost=Port_TagOption(2); radius=(f32)Port_TagOption(3);
+    { extern void TagRules_TestTick(void); TagRules_TestTick(); }
     if (Battle_GetWork()->flags & (BATTLE_FLAG_PAUSE | BATTLE_FLAG_LOADING)) return;
+    TagRules_Update();
+    TagCpuRevive_Update();
     for (i=0;i<count;i++) {
         BtlMgrChr *c=BtlChar_Get(i);
         s32 hp=BtlMember_GetActiveGauge(c)->health, guard=BtlColl_IsGuarding(c);

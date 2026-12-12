@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import queue
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -49,7 +50,21 @@ def payload_files(payload):
     return manifest
 
 
+# A truncated or damaged disc image or card can still reach a reader that expects more bytes: never show that raw
+# "unpack_from requires a buffer ..." text; say what to do instead.
+DAMAGED = ('The disc image or the save file is incomplete or damaged. Copy or dump the complete .iso again, or '
+           'leave the save empty. / La imagen de disco o la partida está incompleta o dañada: vuelve a copiar o '
+           'volcar la .iso completa, o deja la partida vacía.')
+
+
 def install(iso, target, language='en', save=None, payload=PAYLOAD, progress=print):
+    try:
+        return _install(iso, target, language, save, payload, progress)
+    except struct.error as error:
+        raise ValueError(DAMAGED) from error
+
+
+def _install(iso, target, language='en', save=None, payload=PAYLOAD, progress=print):
     iso, target, payload = Path(iso).resolve(), Path(target).resolve(), Path(payload).resolve()
     if language not in ('en', 'es'):
         raise ValueError('Choose English or Spanish.')
@@ -65,7 +80,7 @@ def install(iso, target, language='en', save=None, payload=PAYLOAD, progress=pri
     progress('Checking setup files / Comprobando archivos...')
     files = payload_files(payload)
     native_tables.verify(tables, (payload / 'engine/TagTeam.dat').read_bytes())
-    imported = native_save.collect(save) if save else None
+    imported = native_save.collect(save, profile.get('id')) if save else None
     required = iso.stat().st_size + 1024 ** 3
     if shutil.disk_usage(target.parent).free < required:
         raise ValueError(f'At least {required / 1024**3:.1f} GB of free space is needed.')
@@ -138,8 +153,9 @@ def gui():
         if name:
             destination.set(str(Path(name) / 'Tag Team Native'))
     def choose_save(folder=False):
-        name = filedialog.askdirectory(title='Recomp save folder / Carpeta de partida Recomp') if folder else filedialog.askopenfilename(
-            title='PCSX2 memory card / Tarjeta de memoria de PCSX2', filetypes=[('PCSX2 memory card (.ps2)', '*.ps2')])
+        name = filedialog.askdirectory(title='PCSX2 folder card or Recomp saves / Tarjeta de carpeta de PCSX2 o partidas Recomp') if folder else filedialog.askopenfilename(
+            title='PCSX2 memory card / Tarjeta de memoria de PCSX2',
+            filetypes=[('PS2 memory card (.ps2 .mcd .mc2 .bin)', '*.ps2 *.mcd *.mc2 *.bin'), ('All files', '*.*')])
         if name:
             save.set(name)
     for row, action in [(3, choose_disc), (4, choose_target)]:
@@ -153,9 +169,9 @@ def gui():
     card.grid(row=0, column=0, sticky='w')
     save_or = ttk.Label(save_options, text='Or', anchor='center')
     save_or.grid(row=0, column=1, sticky='ew', padx=12)
-    folder = ttk.Button(save_options, text='Recomp save folder…', command=lambda: choose_save(True))
+    folder = ttk.Button(save_options, text='Folder card / Recomp saves…', command=lambda: choose_save(True))
     folder.grid(row=0, column=2, sticky='e')
-    help_label = ttk.Label(pane, text='PCSX2: choose the .ps2 memory-card file.\nRecomp: choose the saves folder from an existing recomp installation.\nYour original save is kept.', wraplength=640, justify='left')
+    help_label = ttk.Label(pane, text='PCSX2: choose the memory-card file (.ps2; renamed .mcd/.bin cards work too).\nPCSX2 folder memory card or Recomp: choose its folder with the second button.\nYour original save is kept.', wraplength=640, justify='left')
     help_label.grid(row=7, column=0, columnspan=3, sticky='ew', pady=14)
     status = ttk.Label(pane, text='', wraplength=640)
     status.grid(row=9, column=0, columnspan=3, sticky='ew', pady=10)
@@ -170,10 +186,10 @@ def gui():
         for button in buttons:
             button.configure(text='Examinar…' if spanish else 'Browse…')
         card.configure(text='Tarjeta PCSX2 (.ps2)…' if spanish else 'PCSX2 memory card (.ps2)…')
-        folder.configure(text='Carpeta de partida Recomp…' if spanish else 'Recomp save folder…')
+        folder.configure(text='Carpeta de tarjeta / partidas Recomp…' if spanish else 'Folder card / Recomp saves…')
         save_or.configure(text='o' if spanish else 'Or')
         start.configure(text='Instalar' if spanish else 'Install')
-        help_label.configure(text='PCSX2: elige el archivo de tarjeta de memoria .ps2.\nRecomp: elige la carpeta saves de una instalación recomp existente.\nSe conserva la partida original.' if spanish else 'PCSX2: choose the .ps2 memory-card file.\nRecomp: choose the saves folder from an existing recomp installation.\nYour original save is kept.')
+        help_label.configure(text='PCSX2: elige el archivo de tarjeta de memoria (.ps2; también .mcd/.bin).\nTarjeta de carpeta de PCSX2 o Recomp: elige su carpeta con el segundo botón.\nSe conserva la partida original.' if spanish else 'PCSX2: choose the memory-card file (.ps2; renamed .mcd/.bin cards work too).\nPCSX2 folder memory card or Recomp: choose its folder with the second button.\nYour original save is kept.')
         subtitle.configure(text='BT3 y BT4 nativos • Elige tu disco y empieza a jugar' if spanish else 'Native BT3 & BT4 • Choose your disc and start playing')
     def begin():
         nonlocal busy

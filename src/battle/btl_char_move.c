@@ -1338,6 +1338,14 @@ s32 BtlMove_PushOut(BtlMoveChr *chr) {
     if (BtlChar_TestFlag(chr, 0xAE)) {
         return 0;
     }
+#ifdef PORT
+    {   /* a tag attack's hold (full nelson): holder and held stand body to body, as the scene places them */
+        extern s32 TagAttack_HoldNoPush(s32 objId);
+        if (TagAttack_HoldNoPush(chr->objId)) {
+            return 0;
+        }
+    }
+#endif
     checkHeight = !BtlChar_TestFlag(chr, 5);
     if (BtlChar_TestFlag(chr, 0x1A)) {
         checkHeight = 1;

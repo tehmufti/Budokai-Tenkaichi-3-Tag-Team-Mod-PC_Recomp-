@@ -1305,24 +1305,78 @@ void EftBlast_Update(EftJTask *task) {
     EftJSrc *src = w->src;
     s32 advance = 0;
 
+    { /* (fixture runs: where a tag attack's beam is drawn from) */
+        extern void TagAttack_TraceMuzzle(s32, s32, void *);
+        TagAttack_TraceMuzzle(src->objId, src->unk4, &w->muzzle);
+    }
+
     { /* Reuse the helper's own beam pack, pinned to the real clash point.
          No hit record: assistance is counted by the clash's power multiplier. */
         extern s32 TagAssist_BeamForSlot(s32,s32,EftJVec *,s32 *);
+        extern s32 TagAttack_IsTagBeam(s32,s32);
         EftJVec end;s32 age;
         /* EftJSrc +4 is the source technique slot (EftHStartArg.slot). */
         if(TagAssist_BeamForSlot(src->objId,src->unk4,&end,&age)) {
             if(BtlScene_IsCharStopped(src->objId)) return;
             EftEmit_UpdateNodesReq(src,w->node);
+            { extern s32 TagAttack_BeamMuzzle(s32,s32,EftJVec *); /* a tag attack's sphere: both ends inside it */
+              if(TagAttack_BeamMuzzle(src->objId,src->unk4,&w->muzzle)) {
+                  s32 nk;
+                  u8 *nb=(u8 *)w->node;
+                  w->hand=w->muzzle;
+                  for(nk=0;nk<6;nk++) {
+                      *(EftJVec *)(nb+0x20+nk*0x40)=w->muzzle;
+                      *(EftJVec *)(nb+0x40+nk*0x40)=w->muzzle;
+                      *(EftJVec *)(nb+0x1A0+nk*0x20)=w->muzzle;
+                  }
+              }
+            }
             w->origin=w->muzzle;
-            w->tail=w->head;
-            w->head=end;
-            Vec3_Sub(&w->dir,&w->head,&w->muzzle);
-            Vec3_Normalize(&w->dir,&w->dir);
+            if(age<=-10000 && TagAttack_IsTagBeam(src->objId,src->unk4)) {
+                f32 cprog=(f32)(-10000-age)/30.0f;
+                if(cprog>1.0f) cprog=1.0f;
+                w->head=w->muzzle;
+                w->tail=w->muzzle;
+                Vec3_Sub(&w->dir,&end,&w->muzzle);
+                Vec3_Normalize(&w->dir,&w->dir);
+                w->flags|=0x40000000|0x40;
+                task->state=0;
+                w->drawScale=w->scale*(0.45f+0.55f*cprog);
+                if(w->flags&0x200) EftEmit_UpdateWidth2(w->set,w->emit);
+                EftEmit_UpdateTrailWidth(w->set,w->emit);
+                EftBlast_UpdateParts(src->objId,task,w->set,0);
+                return;
+            }
+            if(age<0 && TagAttack_IsTagBeam(src->objId,src->unk4)) {
+                if(!(w->flags&0x10)) {
+                    w->head=w->muzzle;
+                    w->tail=w->muzzle;
+                    task->state=1;
+                } else {
+                    w->tail=w->head;
+                    w->head=end;
+                    task->state=2;
+                }
+                Vec3_Sub(&w->dir,&end,&w->muzzle);
+                Vec3_Normalize(&w->dir,&w->dir);
+            } else {
+                w->tail=w->head;
+                w->head=end;
+                Vec3_Sub(&w->dir,&w->head,&w->muzzle);
+                Vec3_Normalize(&w->dir,&w->dir);
+                task->state=2;
+            }
             w->flags|=0x40000000|0x40|0x10;
-            task->state=2;
-            w->drawScale=w->scale*0.25f;
+            { extern f32 TagAttack_BeamWidth(s32,s32); /* a tag attack's beam grows with its plan's scale keys */
+              /* a tag attack's beam: the technique's own width times the plan's scale keys (the PCSX2 player
+                 writes the plan's scale as the beam's uniform scale; x 1.5 on top, the full-charge width, drew
+                 the beams half again as wide); the beam assist's pinned beam keeps its quarter width */
+              if(TagAttack_IsTagBeam(src->objId,src->unk4)) w->drawScale=w->scale*TagAttack_BeamWidth(src->objId,src->unk4);
+              else w->drawScale=w->scale*0.25f*TagAttack_BeamWidth(src->objId,src->unk4); }
+            if(w->flags&0x200) EftEmit_UpdateWidth2(w->set,w->emit);
             EftEmit_UpdateTrailWidth(w->set,w->emit);
             EftBlast_UpdateParts(src->objId,task,w->set,0);
+            if(task->state==1) task->state=2;
             EftShot_PlayFireSound(src->objId,src);
             return;
         }
@@ -1336,6 +1390,10 @@ void EftBlast_Update(EftJTask *task) {
         EftShot_PlayFireSound(src->objId, src);
     }
     EftEmit_UpdateNodesReq(src, w->node);
+    { /* a tag attack's lent energy ball rests on its maker's hands until the throw */
+        extern void TagAttack_BallHold(s32, s32, void *, f32);
+        TagAttack_BallHold(src->objId, src->unk4, w->node, w->drawScale);
+    }
     if (!(w->flags & 0x40)) {
         if (EftShot_TestBits(src->objId, 2)) {
             EftAim_GetDir(&w->dir, &w->hand, src->objId);
@@ -1416,6 +1474,10 @@ void EftBlast_Update(EftJTask *task) {
             }
             break;
         }
+    }
+    { /* a tag attack's Spirit Bomb flies the plan's path after its throw */
+        extern s32 TagAttack_BallPos(s32, s32, void *);
+        TagAttack_BallPos(src->objId, src->unk4, &w->head);
     }
     if (EftShot_TestBits(src->objId, 0x400)) {
         if (!(w->flags & 8)) {

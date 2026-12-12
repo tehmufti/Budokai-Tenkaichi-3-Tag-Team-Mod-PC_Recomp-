@@ -1,6 +1,7 @@
 /* Real move startup, visibility and pause checks. Opt-in cinema cases 4..9. */
 #include "common.h"
 #include "battle/tag_team.h"
+#include "battle/btl_ai_seq_a.h"
 #include "battle/tag_options.h"
 #include "battle/btl_char_mgr.h"
 #include "battle/btl_char_move.h"
@@ -111,7 +112,7 @@ static void pause_regression(s32 tick,s32 kind) {
     if(tick==1500)Port_TagTestCheck(0,2419);
 }
 void TagSpecial_TestTick(s32 tick) {
-    static s32 startup,paused,damage,settled,targetPaused;
+    static s32 startup,paused,damage,settled,targetPaused,checkedTimers;
     s32 i,kind=Port_TagCinemaTest(),shared=kind==6||kind==7;
     BtlMgrChr *a=BtlChar_Get(0);
     if(kind>=19 && kind<=27){pause_regression(tick,kind);return;}
@@ -168,6 +169,20 @@ void TagSpecial_TestTick(s32 tick) {
         if(flags) startup++;
         /* Actor 2 is neither the attacker nor its victim. Native per-hit
            reactions on the actual target must remain intact. */
+        /* Exercise the actual AI step, without touching the players' AI
+         * state. A moving bystander used to stall even when not frozen. */
+        if (kind == 4 && BtlChar_TestFlag(a, 0x128) && !BtlChar_IsFrozen(BtlChar_Get(2)) &&
+            TagTeam_Target(2) == 1 && !BtlChar_TestFlag(BtlChar_Get(1), 0x128) &&
+            !BtlChar_TestFlag(BtlChar_Get(2), 0x128)) {
+            BtlAiWork probe = {0};
+            probe.objId = 2;
+            probe.seq.timer = 1;
+            Port_TagTestCheck(BtlAiStep_Countdown(&probe) && probe.seq.timer == 0, 688);
+            probe.objId = 0;
+            probe.seq.timer = 1;
+            Port_TagTestCheck(!BtlAiStep_Countdown(&probe) && probe.seq.timer == 1, 689);
+            checkedTimers = 1;
+        }
         if(kind!=9 && tick<150) {
             BtlMgrChr *other=BtlChar_Get(2);
             s32 frozen=BtlChar_IsFrozen(other);
@@ -191,6 +206,7 @@ void TagSpecial_TestTick(s32 tick) {
         if(tick>150 && a->action<0x100 && !BtlCharApi_HasCamPriority(a->objId)) settled++;
         else settled=0;
         if(settled==40) {
+            if (kind == 4) Port_TagTestCheck(checkedTimers, 690);
             Port_TagTestCheck(startup>0,674);
             Port_TagTestCheck(damage,675);
             if(shared) Port_TagTestCheck(paused>0,676);

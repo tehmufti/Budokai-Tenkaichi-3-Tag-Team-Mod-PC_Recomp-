@@ -30,6 +30,9 @@ extern void *BtlChar_GetObj(BtlFlagChr *chr);
 extern s32 BtlChar_TestMemberUnk70(BtlFlagChr *chr);
 extern void BtlObj_SetSubState(void *obj, s32 state, s32 arg);
 extern s32 Battle_IsSplitScreen(void);
+#ifdef PORT
+extern s32 TagAttack_MutesVoice(s32 actor);
+#endif
 extern s32 Battle_GetMode(void);
 extern s32 BtlScript_IsTextShown(void);
 extern s32 BtlAnim_TestAttr(BtlFlagChr *chr, u64 mask);       /* event bits of the object's animation */
@@ -413,6 +416,11 @@ void BtlCharSnd_PlayTechSounds(BtlFlagChr *chr) {
             BtlCharSnd_PlayOwn(chr, se + 3);
         }
     }
+#ifdef PORT
+    if (TagAttack_MutesVoice(chr->player)) {
+        line = -1;   /* a tag attack plays: no technique call of the cast but the plan's (tag_attack.c) */
+    }
+#endif
     if (line >= 0) {
         if (BtlAnim_TestAttr(chr, 0x8000)) {
             BtlCharSnd_PlayVoice(chr, line);

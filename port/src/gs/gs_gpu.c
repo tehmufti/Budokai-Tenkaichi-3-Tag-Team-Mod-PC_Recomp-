@@ -1109,6 +1109,15 @@ static void vk_frame_end(void) {
                     byTime = 0;
                 }
             }
+            {   /* BT3_TAG_SHOTS: pictures the tag attack fixture asks for, one per request */
+                extern int Port_TagAttackShotTake(char *, int);
+                static char tagShot[1200];
+                if (frame == 0 && Port_TagAttackShotTake(tagShot, (int)sizeof(tagShot))) {
+                    file = tagShot;
+                    frame = 1;
+                    byTime = 0;
+                }
+            }
             if (frame > 0 && (byTime ? SDL_GetTicks() : gGsFrame) >= (unsigned)frame) {
                 SDL_GPUTextureCreateInfo ci;
                 SDL_GPUTransferBufferCreateInfo ti;

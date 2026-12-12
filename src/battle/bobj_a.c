@@ -782,6 +782,12 @@ void BtlObjAnim_Play(BobjObj *obj, s32 layer, s32 anim, s32 reset) {
         }
     }
     memset(l->cursor, 0, sizeof(l->cursor));
+#ifdef PORT
+    {   /* a rush clip lent for a tag attack's dash: retargeted from its owner (tag_attack_clips.c) */
+        extern s32 TagClips_RushRetarget(BobjAnim *, BobjObj *, s32);
+        if (TagClips_RushRetarget(l->data, obj, anim)) return;
+    }
+#endif
     if (obj->work->retarget != 0) {
         BtlObjAnim_Retarget(l->data, obj, obj, 0, 1);
     }

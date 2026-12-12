@@ -902,10 +902,11 @@ void TeamSel_Init(s32 section) {
 #ifdef PORT
     if(TagSession_Selected()) {
         for(i=0;i<2;i++) {
-            s32 n=tagRememberedCount[i];
-            if(n>TagSession_Size(i)) n=TagSession_Size(i);
+            s32 n=tagRememberedCount[i], sz=TagSession_Size(i);
+            if(n>sz) n=sz;
             for(j=0;j<n;j++) gTeamSel->side[i]->member[j]=tagRemembered[i].member[j];
             gTeamSel->side[i]->memberCount=n;
+            if(gTeamSel->side[i]->cur>=sz) gTeamSel->side[i]->cur=sz>0?0:TS_CUR_MENU;
             TeamSel_SetTeamTex(i);
         }
         tagSelector=TagSession_Owner(0,0);
@@ -921,10 +922,31 @@ void TeamSel_Init(s32 section) {
             gTeamSel->side[1]->chara=TagChallenge_FirstFighter(0,0);
             TeamSel_SetTeamTex(1);
             gTeamSel->side[1]->state=TEAMSEL_ST_DONE;
-        }
-        if(TagSession_Mode()==TAG_MODE_TOURNAMENT) {
+        } else if(TagSession_Mode()==TAG_MODE_TOURNAMENT) {
             gTeamSel->side[1]->memberCount=0;gTeamSel->side[1]->state=TEAMSEL_ST_DONE;
             TeamSel_SetTeamTex(1);gTeamSel->faceMask=1;
+        } else {
+            s32 s0=TagSession_Size(0), s1=TagSession_Size(1);
+            if(s0<=0 && s1<=0) {
+                gTeamSel->side[0]->memberCount=0; gTeamSel->side[1]->memberCount=0;
+                gTeamSel->side[0]->state=TEAMSEL_ST_DONE; gTeamSel->side[1]->state=TEAMSEL_ST_DONE;
+                TeamSel_SetTeamTex(0); TeamSel_SetTeamTex(1);
+                Flash_GotoLabel(&gTeamSel->flash[0],"fl_map",1);
+                IconWin_Open();
+                TeamSel_ClipGoto(0,0,TEAMSEL_CLIP_STAGE_CHIP,"fl_on_start");
+                gTeamSel->flags|=TEAMSEL_STAGE;
+                gTeamSel->faceMask=1;
+                gTeamSel->stage->state=TEAMSEL_STAGE_GRID;
+            } else if(s1<=0) {
+                gTeamSel->side[1]->memberCount=0; gTeamSel->side[1]->state=TEAMSEL_ST_DONE;
+                TeamSel_SetTeamTex(1); gTeamSel->faceMask=1;
+            } else if(s0<=0) {
+                gTeamSel->side[0]->memberCount=0; gTeamSel->side[0]->state=TEAMSEL_ST_DONE;
+                TeamSel_SetTeamTex(0); gTeamSel->base=1; gTeamSel->faceMask=1;
+                Flash_GotoLabel(&gTeamSel->flash[2],"fl_fast_in",1);
+                TeamSel_ClipGoto(2,1,TEAMSEL_CLIP_TEAM,"fl_on_start");
+                tagSelector=TagSession_Owner(1,0);
+            }
         }
         if(tagSelector<0) tagSelector=0;
         tagSelectionCommitted=0;
@@ -1470,7 +1492,10 @@ void TeamSel_Draw(void) {
         }
     }
     for (i = 0; i < TEAMSEL_FLASH_NUM; i++) {
-        if(TagSession_Selected() && TagSession_Mode()==TAG_MODE_TOURNAMENT && (i==2 || i==4 || i==6))continue;
+        if(TagSession_Selected() && TagSession_Mode()!=TAG_MODE_GAUNTLET) {
+            if(TagSession_Size(1)<=0 && (i==2 || i==4 || i==6)) continue;
+            if(TagSession_Size(0)<=0 && (i==1 || i==3 || i==5)) continue;
+        }
         if(!practicePickHidden)Flash_Draw(&gTeamSel->flash[i]);
     }
     if(!practicePickHidden) {
@@ -1680,18 +1705,30 @@ f32 TeamSel_Input(s32 *result) {
                 }
                 Snd_PlaySe(1, 1);
             } else if (gPad[0].gamePressed & 0x400) {
+                if(TagSession_Selected() && TagSession_Mode()!=TAG_MODE_GAUNTLET && TagSession_Size(0)<=0 && TagSession_Size(1)<=0) {
+                    ColorFade_StartOut(0, 0, 0, 0x14);
+                    *result = 0;
+                    Snd_PlaySe(1, 2);
+                    break;
+                }
                 /* back to the teams */
                 gTeamSel->stage->mask = 0;
                 gTeamSel->flags ^= TEAMSEL_STAGE;
                 Flash_GotoLabel(&gTeamSel->flash[0], "fl_map_cansel", 1);
                 IconWin_Close();
                 TeamSel_ClipGoto(0, 0, TEAMSEL_CLIP_STAGE_CHIP, "fl_off_start");
-                if(TagSession_Mode()==TAG_MODE_GAUNTLET) {
+                if(TagSession_Mode()==TAG_MODE_GAUNTLET || (TagSession_Selected() && TagSession_Size(1)<=0)) {
                     gTeamSel->base=0;
                     Flash_GotoLabel(&gTeamSel->flash[1], "fl_fast_in", 1);
                     TeamSel_ClipGoto(1, 0, TEAMSEL_CLIP_TEAM, "fl_on_start");
                     gTeamSel->side[0]->state=TEAMSEL_ST_TEAM;
                     gTeamSel->side[1]->state=TEAMSEL_ST_DONE;
+                } else if (TagSession_Selected() && TagSession_Size(0)<=0) {
+                    gTeamSel->base=1;
+                    Flash_GotoLabel(&gTeamSel->flash[2], "fl_fast_in", 1);
+                    TeamSel_ClipGoto(2, 1, TEAMSEL_CLIP_TEAM, "fl_on_start");
+                    gTeamSel->side[0]->state=TEAMSEL_ST_DONE;
+                    gTeamSel->side[1]->state=TEAMSEL_ST_TEAM;
                 } else if (gTeamSel->players != TEAMSEL_PLAYERS_TWO) {
                     Flash_GotoLabel(&gTeamSel->flash[2], "fl_fast_in", 1);
                     TeamSel_ClipGoto(2, 1, TEAMSEL_CLIP_TEAM, "fl_on_start");
@@ -1885,6 +1922,11 @@ f32 TeamSel_Input(s32 *result) {
                             *result = 0;
                             break;
                         case 1:
+                            if(TagSession_Selected() && TagSession_Size(0)<=0) {
+                                ColorFade_StartOut(0, 0, 0, 0x14);
+                                *result = 0;
+                                break;
+                            }
                             /* back to the first team */
                             TeamSel_ClipGoto(i + 4, CUR_N, TEAMSEL_CLIP_CHIP, "fl_off_start");
                             gTeamSel->base = 0;
@@ -2070,7 +2112,11 @@ f32 TeamSel_Input(s32 *result) {
                     if((onlinePick?onlinePickCpu:TagSession_Selected()&&TagSession_Owner(CUR_N,CUR_SIDE->cur)<0) && cpuApproved!=CUR_N*5+CUR_SIDE->cur) {
                         cpuPrompt=CUR_N*5+CUR_SIDE->cur;
                         cpuPromptLevel=onlinePick?onlinePickLevel:TagSession_CpuSetting(CUR_N,CUR_SIDE->cur);
-                        if(cpuLastConfirmed>=0 && cpuLastConfirmed<5)cpuPromptLevel=cpuLastConfirmed;
+                        /* (the last confirmed level is offered again only while no per-side default is set: with
+                           "CPU Level: Your Team / Opposing Teams" the prompt opens on this CPU's own side level) */
+                        if(cpuLastConfirmed>=0 && cpuLastConfirmed<5 &&
+                           !Port_TagOption(TAG_OPT_CPU_LEVEL_ALLIES) && !Port_TagOption(TAG_OPT_CPU_LEVEL_ENEMIES))
+                            cpuPromptLevel=cpuLastConfirmed;
                         Port_TagCpuPromptTrace(0,cpuPrompt,cpuPromptLevel);
                         Snd_PlaySe(1,1);continue;
                     }
@@ -2242,7 +2288,7 @@ f32 TeamSel_Input(s32 *result) {
                         CUR_SIDE->state = TEAMSEL_ST_DONE;
                         if (gTeamSel->players != TEAMSEL_PLAYERS_TWO && gTeamSel->base == 0
 #ifdef PORT
-                            && !(TagSession_Selected() && (TagSession_Mode()==TAG_MODE_GAUNTLET || TagSession_Mode()==TAG_MODE_TOURNAMENT))
+                            && !(TagSession_Selected() && (TagSession_Mode()==TAG_MODE_GAUNTLET || TagSession_Mode()==TAG_MODE_TOURNAMENT || TagSession_Size(1)<=0))
 #endif
                         ) {
                             /* one pad: it goes on to the second team */
@@ -2452,8 +2498,8 @@ s32 TeamSel_Run(s32 section) {
             TeamSel_Update();
         }
 #ifdef PORT
-        if(TagSession_Selected() && TagSession_Teams()>=3) {
-            /* Three to five teams: a row holds the fighters planned for it; its other slots are not shown. */
+        if(TagSession_Selected() && (TagSession_Teams()>=3 || TagSession_Rumble())) {
+            /* A row holds only the fighters selectable for it; unused slots are hidden. */
             char slotName[32];
             s32 row,slot;
             MFlashRef unused;
@@ -2504,7 +2550,7 @@ s32 TeamSel_Run(s32 section) {
             else sprintf(label,Port_TagText("PLAYER %d SELECTING"),tagSelector+1);
             Ps_TextExOuter(402,5,label,0.65f,202,Ps_Rgba(208,252,255,128),
                 Ps_Rgba(112,224,255,128),Ps_Rgba(0,0,0,128),Ps_Rgba(0,0,0,128),0.8f);
-            if(TagSession_Teams()>=3 && gTeamSel->side[gTeamSel->base]->state!=TEAMSEL_ST_DONE &&
+            if((TagSession_Teams()>=3 || TagSession_Rumble()) && gTeamSel->side[gTeamSel->base]->state!=TEAMSEL_ST_DONE &&
                gTeamSel->side[gTeamSel->base]->memberCount<TagSession_MinSize(gTeamSel->base)) {
                 /* End is refused until the row holds the fighters planned for it. */
                 char hint[96];

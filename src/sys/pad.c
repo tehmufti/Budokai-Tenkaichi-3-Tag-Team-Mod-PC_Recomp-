@@ -93,6 +93,10 @@ void Pad_Update(void) {
             case PAD_PHASE_READ:
                 pad->dataSize = scePad2Read(socket, pad->data);
                 btn = ((pad->data[PAD_DATA_BTN_HI] << 8) | pad->data[PAD_DATA_BTN_LO]) ^ 0xFFFF;
+#ifdef PORT
+                /* (the rules fixture's scripted button presses, BT3_TAG_TEST_RULES only: src/battle/tag_rules_test.c) */
+                { extern u32 TagRules_TestPad(s32); btn |= TagRules_TestPad(i); }
+#endif
                 pad->right[0] = Pad_StickToFloat(pad->data[PAD_DATA_RX], PAD_STICK_DEADZONE);
                 pad->right[1] = Pad_StickToFloat(pad->data[PAD_DATA_RY], PAD_STICK_DEADZONE);
                 pad->left[0] = Pad_StickToFloat(pad->data[PAD_DATA_LX], PAD_STICK_DEADZONE);

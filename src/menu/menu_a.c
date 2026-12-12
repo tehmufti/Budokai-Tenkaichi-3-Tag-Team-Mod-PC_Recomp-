@@ -54,6 +54,16 @@ static s32 tagPage, tagMode, presetPage, settingsPage;
    (5 and up) like the presets page's, and like that one it is taken out by
    hand wherever a page of 4 or 5 and more means settings. */
 #define TAG_MENU_TEAMS 101
+/* "How to Play" (src/menu/tag_guide.c): a page drawn by its own code, like the setup page (3). */
+#define TAG_MENU_GUIDE 102
+static s32 guideReturn;
+extern void TagGuide_Open(s32),TagGuide_Draw(void);
+extern s32 TagGuide_Input(void),TagGuide_FirstRun(void);
+/* The Modded Modes rows offline (a lobby host's mode menu keeps its own seven). The two new rows come after
+   Mod Settings so every older row keeps its place (scripted menu tests count rows). */
+enum { ROOT_TEAM, ROOT_FFA, ROOT_TRAINING, ROOT_GAUNTLET, ROOT_TOURNAMENT, ROOT_LOBBY, ROOT_SETTINGS, ROOT_RUMBLE,
+       ROOT_GUIDE, ROOT_BACK, ROOT_ROWS };
+static s32 own_page(s32 page) {return page==3 || page==TAG_MENU_GUIDE;}
 static s32 tagTeams=2;
 /* Its rows: "2 Teams" to "5 Teams", then Back. A lobby host's mode menu
    opens the same page; TAG_ONLINE_TEAM_ROWS 1 would leave a host with
@@ -69,7 +79,11 @@ static u8 stockLabels[2][MAINMENU_ITEM_MAX][512*32], tagLabels[2][MAINMENU_ITEM_
 static s32 tagLabelsReady;
 static s32 TagMenu_OptionAt(s32 page,s32 row) {
     s32 i;
-    for(i=0;i<TAG_OPT_COUNT;i++) if(tagOptionInfo[i].group==page-5 && row--==0) return i;
+    s32 k;
+    for(k=0;k<TAG_OPT_COUNT;k++) {
+        i=TagOption_ListId(k);
+        if(tagOptionInfo[i].group==page-5 && TagOption_Shown(i,PortGame_IsBT4()) && row--==0) return i;
+    }
     return -1;
 }
 static s32 TagMenu_Total(s32 page) {
@@ -92,9 +106,9 @@ static s32 TagMenu_Count(s32 page) {
     s32 n=0;
     if(page==TAG_MENU_PRESET) return preset_rows()+3;
     if(page==TAG_MENU_TEAMS) return teams_rows()+1;
-    if(page==3) return 1; /* spatial setup page draws its own roster */
+    if(own_page(page)) return 1; /* spatial setup page draws its own roster; the guide its text */
     if(page==2) return 6;
-    if(page==1) return TagNet_HostMenu()?7:8;
+    if(page==1) return TagNet_HostMenu()?7:ROOT_ROWS;
     if(page<4) return 6;
     return TagMenu_Rows(page)+(TagMenu_Total(page)>=MAINMENU_ITEM_MAX?3:1);
 }
@@ -104,9 +118,16 @@ static s32 TagMenu_Label(s32 page,s32 row) {
         return row<n?(tagMode==TAG_MODE_GAUNTLET?TAG_LABEL_PRESETS:TAG_LABEL_TOURS)+presetPage*8+row:
             row==n?TAG_LABEL_PREV:row==n+1?TAG_LABEL_NEXT:4;
     }
-    if(page==1) {static const s32 labels[]={0,1,2,TAG_LABEL_GAUNTLET,TAG_LABEL_TOURNAMENT,TAG_LABEL_LOBBY,3,4};return TagNet_HostMenu() && row==6?TAG_LABEL_CLOSE_LOBBY:labels[TagNet_HostMenu() && row>=5?row+1:row];}
+    if(page==1) {
+        static const s32 labels[]={0,1,2,TAG_LABEL_GAUNTLET,TAG_LABEL_TOURNAMENT,TAG_LABEL_LOBBY,3,4};
+        static const s32 root[ROOT_ROWS]={0,1,2,TAG_LABEL_GAUNTLET,TAG_LABEL_TOURNAMENT,TAG_LABEL_LOBBY,3,
+            TAG_LABEL_RUMBLE,TAG_LABEL_GUIDE,4};
+        if(!TagNet_HostMenu()) return (u32)row<ROOT_ROWS?root[row]:4;
+        return row==6?TAG_LABEL_CLOSE_LOBBY:labels[row>=5?row+1:row];
+    }
     if(page==TAG_MENU_TEAMS) return row<teams_rows()?TAG_LABEL_TEAMS+row:4;
     if(page==3) return TAG_LABEL_CHOOSE;
+    if(page==TAG_MENU_GUIDE) return TAG_LABEL_GUIDE;
     if(page==2 && row>=4) return row==4?TAG_LABEL_CPU:4;
     if(page>=4) {
         s32 n=TagMenu_Rows(page);
@@ -259,6 +280,12 @@ static void TagMenu_Guide(void) {
         else if(tagPage==TAG_MENU_TEAMS) {
             if(!row) Ps_Copy(message,"Two teams, as always. Choose the fighters of each side.",sizeof(message));
             else if(row<teams_rows()) sprintf(message,Port_TagText("%d teams fight at the same time. The last team standing wins."),row+2);
+        }
+        else if(tagPage==1 && !TagNet_HostMenu() && (u32)row<ROOT_BACK) {
+            static const char *root[ROOT_BACK]={0,0,0,0,0,0,0,
+                "Fighters enter one after another; last one standing wins. Ring-out rules optional.",
+                "First steps and how to play online. Shown once after installing."};
+            Ps_Copy(message,root[row]?root[row]:descriptions[row],sizeof(message));
         }
         else if(tagPage==1 && (u32)row<7) Ps_Copy(message,TagNet_HostMenu() && row==6?"Close the online lobby and disconnect its guests.":descriptions[TagNet_HostMenu() && row==5?6:row],sizeof(message));
         else if(tagPage==2 && row!=5) Ps_Copy(message,row==4?
@@ -474,6 +501,9 @@ void MainMenu_Term(void) {
 
     MsgWin_Term();
     IconWin_Term();
+#ifdef PORT
+    TagSetup_Release();
+#endif
     for (i = 0; i < MAINMENU_FLASH_NUM; i++) {
         Flash_Destroy(&gMainMenu->flash[i]);
     }
@@ -631,7 +661,7 @@ void MainMenu_Draw(void) {
     }
 
 #ifdef PORT
-    if(tagPage==3) {
+    if(own_page(tagPage)) {
         extern s32 Flash_ClipIsVisible(MFlash *,MFlashRef *);
         for(i=0;i<9;i++) {
             if(i<7) sprintf(name,"mc_menu_plate_%d",i+1);
@@ -646,8 +676,8 @@ void MainMenu_Draw(void) {
         Flash_Draw(&gMainMenu->flash[i]);
     }
 #ifdef PORT
-    if(tagPage==3) for(i=0;i<9;i++) Flash_ClipSetFlags(flash,&hidden[i],2,visible[i]);
-    if(tagPage!=3)
+    if(own_page(tagPage)) for(i=0;i<9;i++) Flash_ClipSetFlags(flash,&hidden[i],2,visible[i]);
+    if(!own_page(tagPage))
 #endif
     IconWin_Draw();
 #ifdef PORT
@@ -658,6 +688,7 @@ void MainMenu_Draw(void) {
     if(Port_TagAvailable()) {
         Ps_PageSet(); Ps_SetShift(0); Ps_Align(1);
         if(tagPage==3) TagSetup_Draw();
+        else if(tagPage==TAG_MENU_GUIDE) TagGuide_Draw();
         else {
             if(tagPage) TagMenu_Guide();
             if(TagNet_HostMenu())Ps_Text(256,427,TagNet_HostChoosing()?"BRINGING GUESTS TO BATTLE SETUP":"CHOOSE A MODE FOR THE LOBBY",0.65f,470,3);
@@ -736,9 +767,20 @@ void MainMenu_Input(s32 *result) {
     if(!TagNet_HostMenu() && tagLabelsReady && !Port_TagControllersActive() && (gPad[0].pressed&TagControl_Button(TagControl_MenuButton(Port_TagOption(TAG_OPT_MENU_BUTTON))))) {
         TagSession_Leave(); TagMenu_SetPage(tagPage?0:1); Snd_PlaySe(1,0); return;
     }
+    if(tagPage==TAG_MENU_GUIDE) {
+        if(TagGuide_Input()<0) TagMenu_SetPage(guideReturn);
+        return;
+    }
+    /* the first main menu after an installation shows the guide once by itself */
+    if(!tagPage && tagLabelsReady && !TagNet_HostMenu() && !Port_TagControllersActive() && TagGuide_FirstRun()) {
+        guideReturn=0;TagGuide_Open(0);TagMenu_SetPage(TAG_MENU_GUIDE);return;
+    }
     if(tagPage==3) {
         s32 action=TagSetup_Input();
-        if(action<0) TagMenu_SetPage(tagMode==TAG_MODE_GAUNTLET || tagMode==TAG_MODE_TOURNAMENT?TAG_MENU_PRESET:2);
+        if(action<0) {
+            if(tagMode==TAG_MODE_RUMBLE) TagSession_Leave();
+            TagMenu_SetPage(tagMode==TAG_MODE_GAUNTLET || tagMode==TAG_MODE_TOURNAMENT?TAG_MENU_PRESET:2);
+        }
         if(action>0) { Snd_PlaySe(1,1); MAINMENU_CHOOSE(40); }
         return;
     }
@@ -827,18 +869,21 @@ void MainMenu_Input(s32 *result) {
                 else if(item==5)TagMenu_SetPage(4);
                 else TagNet_Leave();
             }
-            else if(item==TagMenu_Count(tagPage)-1) TagMenu_SetPage(tagPage==2?(tagMode==TAG_MODE_TEAM?TAG_MENU_TEAMS:1):0);
+            else if(item==TagMenu_Count(tagPage)-1) { if(tagPage<=2) TagSession_Leave(); TagMenu_SetPage(tagPage==2?(tagMode==TAG_MODE_TEAM?TAG_MENU_TEAMS:1):0); }
             else if(tagPage==2) {
                 TagSession_Setup(tagMode,item==4?0:item+1);
                 if(tagMode==TAG_MODE_TEAM && tagTeams>=3) TagSession_SetTeams(tagTeams);
                 presetPage=0;TagMenu_SetPage(tagMode==TAG_MODE_GAUNTLET || tagMode==TAG_MODE_TOURNAMENT?TAG_MENU_PRESET:3);
-            } else if(item==3 || item==4) {
-                tagMode=item==3?TAG_MODE_GAUNTLET:TAG_MODE_TOURNAMENT;TagMenu_SetPage(2);
-            } else if(item==5) {
+            } else if(item==ROOT_GAUNTLET || item==ROOT_TOURNAMENT || item==ROOT_RUMBLE) {
+                tagMode=item==ROOT_GAUNTLET?TAG_MODE_GAUNTLET:item==ROOT_TOURNAMENT?TAG_MODE_TOURNAMENT:TAG_MODE_RUMBLE;
+                TagMenu_SetPage(2);
+            } else if(item==ROOT_LOBBY) {
                 TagSession_Leave();gPortScreen=PORT_SCREEN_TAG_LOBBY;
                 MAINMENU_CHOOSE(MPROG_MODE_PORT_SCREEN);
                 MainMenu_PlateGoto(0,"fl_ok");
-            } else if(item==6) {
+            } else if(item==ROOT_GUIDE) {
+                guideReturn=1;TagGuide_Open(0);TagMenu_SetPage(TAG_MENU_GUIDE);
+            } else if(item==ROOT_SETTINGS) {
                 TagMenu_SetPage(4);
             } else { tagMode=item; TagMenu_SetPage(item==TAG_MODE_TEAM?TAG_MENU_TEAMS:2); }
             Snd_PlaySe(1,1); return;
@@ -907,7 +952,11 @@ void MainMenu_Input(s32 *result) {
     } else if (gPad[0].gamePressed & 0x400) {
 #ifdef PORT
         if(tagPage==1 && TagNet_HostMenu()){Snd_PlaySe(1,2);return;}
-        if(tagPage) { TagMenu_SetPage(tagPage==TAG_MENU_PRESET?(TagNet_HostMenu()?1:2):tagPage==TAG_MENU_TEAMS?1:tagPage>=5?4:tagPage==4?1:tagPage==3?2:tagPage==2?(tagMode==TAG_MODE_TEAM?TAG_MENU_TEAMS:1):0); Snd_PlaySe(1,2); return; }
+        if(tagPage) {
+            s32 next=tagPage==TAG_MENU_PRESET?(TagNet_HostMenu()?1:2):tagPage==TAG_MENU_TEAMS?1:tagPage>=5?4:tagPage==4?1:tagPage==3?2:tagPage==2?(tagMode==TAG_MODE_TEAM?TAG_MENU_TEAMS:1):0;
+            if((tagPage==3 && tagMode==TAG_MODE_RUMBLE) || tagPage<=2 || tagPage==TAG_MENU_TEAMS) TagSession_Leave();
+            TagMenu_SetPage(next); Snd_PlaySe(1,2); return;
+        }
 #endif
         Flash_GotoLabel(&gMainMenu->flash[0], "fl_cancel", 1);
         IconWin_Close();

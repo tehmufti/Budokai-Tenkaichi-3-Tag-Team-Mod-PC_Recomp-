@@ -50,6 +50,86 @@ static void place(s32 actor,f32 x,f32 y,f32 z) {
     BtlMgrChr *c=BtlChar_Get(actor);Vec4 p={x,y,z,1},r=((BtlMovePose *)&c->pose)->rot;
     BtlChar_Place(c,&p,&r,BtlStage_FindZoneNear(-1,&p));
 }
+/* Use the real socket pads. The fixture places the fighters and starts the initial smash only.
+   The offer, answer, follow-ups and finisher must all survive input delay and rollback. */
+extern s32 TagChase_TestState(s32);
+extern void TagChase_HudInfo(s32,s32 *);
+extern s32 TagTeam_SetChaseTarget(s32,s32);
+extern void TagAttack_TestFill(s32);
+extern s32 TagAttack_TestPhase(void),TagAttack_TestInitiator(void),TagAttack_TestAcceptor(void);
+extern s32 TagAttack_TestPaid(void),TagAttack_TestBudget(void),TagAttack_Meter(s32);
+s32 TagOnline_TestTagInput(s32 player) {
+    s32 mode=TagNet_TestCase(),info[4],actor;
+    if(!TagTeam_Active() || TagLobby_Practice() || tick<35 || complete || !BtlSeq_IsFighting())return 0;
+    actor=TagTeam_ControlActor(player);
+    if(actor!=0 && actor!=2)return 0;
+    if(mode==15) {
+        TagChase_HudInfo(actor,info);
+        if(!info[0] || tick%4>=2)return 0;
+        return info[0]==1?PAD_CROSS:PAD_TRIANGLE;
+    }
+    if(TagAttack_TestPhase()>=2 || (tick-(actor?12:0))%100>=8)return 0;
+    return PAD_L2 | PAD_TRIANGLE | PAD_LEFT;
+}
+static void test_tag(s32 mode) {
+    static s32 started,finished,beginHp;
+    BtlMgrGauge *g=BtlMember_GetActiveGauge(BtlChar_Get(1));
+    s32 phase=TagAttack_TestPhase(),i;
+    if(TagLobby_Practice()) {
+        if(tick==90)TagNet_TestCheck(!phase && !TagChase_TestState(0) && !TagAttack_Meter(0),1403);
+        return;
+    }
+    if(tick==1){started=finished=0;beginHp=0;}
+    if(tick==30) {
+        TagNet_TestCheck(TagTeam_InputPlayer(0)==0 && (mode==16?TagTeam_InputPlayer(2)<0:TagTeam_InputPlayer(2)==1),1400);
+        for(i=0;i<TagTeam_Count();++i) {
+            BtlMgrChr *c=BtlChar_Get(i);
+            BtlAct_ClearQueue(c);BtlAct_Request(c,0xB);
+            ((BtlMovePose *)&c->pose)->rot.y=i==0||i==2?3.14159265f:0;
+            if(i==1)place(i,0,-100,0);
+            else if(i==0)place(i,0,-100,mode==15?60:200);
+            else if(i==2)place(i,250,-100,250);
+            else place(i,-400-80*i,-100,-500);
+        }
+        beginHp=g->healthMax=g->health=400000;
+        TagAttack_TestFill(0);TagAttack_TestFill(2);
+        TagTeam_SetChaseTarget(0,1);TagTeam_SetChaseTarget(2,1);
+    }
+    if(mode==15) {
+        if(tick==33) {
+            BtlMgrChr *c=BtlChar_Get(0);
+            c->unkD68=1;BtlAct_ClearQueue(c);BtlAct_Request(c,0x6F);
+        }
+        if(!started && TagChase_TestState(0)) {
+            started=1;
+            TagNet_TestCheck(TagChase_TestState(2)==0 && TagChase_TestState(3)==2 && TagAttack_Meter(0)==750,1501);
+        }
+        if(started && !TagChase_TestState(0) && ++finished>=24) {
+            TagNet_TestCheck(TagChase_TestState(8)==7 && TagChase_TestState(6)==3 && g->health<beginHp,1502);
+            complete=1;
+        }
+    } else {
+        if(phase==3 && !started) {
+            started=1;
+            TagNet_TestCheck(TagAttack_TestInitiator()==0 && TagAttack_TestAcceptor()==2 &&
+                             TagAttack_Meter(0)==0 && TagAttack_Meter(2)==0,1401);
+        }
+        /* The last damage point lands on the same update as the hand-back. */
+        if(started && !phase && !finished) {
+            BtlMgrChr *victim=BtlChar_Get(1);
+            TagNet_TestCheck(victim->unkD44>0 && victim->unkD40>0 && victim->unkD40==beginHp-g->health,1404);
+        }
+        if(started && !phase && ++finished>=24) {
+            TagNet_TestCheck(TagAttack_TestBudget()>0 && TagAttack_TestPaid()==TagAttack_TestBudget() &&
+                             g->health<beginHp,1402);complete=1;
+        }
+    }
+    if(complete) {
+        extern s32 TagNet_IsParty(void);
+        if(TagNet_IsParty())BattleResult_Set(BTL_RESULT_ABORT,0);
+    }
+    if(!complete && tick==1200)TagNet_TestCheck(0,1490+phase);
+}
 void TagOnline_TestTick(void) {
     s32 mode=TagNet_TestCase(),i;
     BtlMgrChr *a,*b;
@@ -98,8 +178,28 @@ void TagOnline_TestTick(void) {
         }
         return;
     }
+    if(mode>=14 && mode<=16){test_tag(mode);return;}
     if(tick==1)for(i=0;i<TagTeam_Count();i++)place(i,100+(i%5)*45,-100,(i&1)?250:-250);
-    if(mode==1) {
+    if(mode==13) {
+        /* Mode 1 the other way round: the second player's fighter (actor 2)
+           revives the first player's fighter (actor 0). */
+        if(tick==30) {
+            TagNet_TestCheck(TagTeam_Player(0)>=0,1306);
+            TagNet_TestCheck(TagTeam_Player(2)>=0 && TagTeam_Player(0)!=TagTeam_Player(2),1307);
+            TagNet_TestCheck(!TagTeam_IsEnemy(0,2),1300);
+            place(2,0,0,0);place(0,30,0,0);BtlMember_GetActiveGauge(b)->blast=400000;
+            BtlMember_Damage(a,BtlMember_GetActiveGauge(a)->health+1000,0x1C3);
+            BtlAct_ClearQueue(a);BtlAct_Request(a,0xD8);
+            TagNet_TestCheck(BtlMember_GetActiveGauge(a)->health==0,1301);
+        }
+        if(tick>30 && !revived){place(2,0,0,0);place(0,30,0,0);}
+        if(tick==65)TagNet_TestCheck(TagRevive_Progress(0)>15 && TagRevive_Helper(0)==2,1302);
+        if(tick>30 && BtlMember_GetActiveGauge(a)->health>0 && !revived) {
+            revived=1;TagNet_TestCheck(BtlMember_GetActiveGauge(a)->health==BtlMember_GetActiveGauge(a)->healthMax/4,1303);
+            TagNet_TestCheck(BtlMember_GetActiveGauge(b)->blast<300000,1304);
+        }
+        if(tick==250){TagNet_TestCheck(revived,1305);complete=1;}
+    } else if(mode==1) {
         if(tick==30) {
             place(0,0,0,0);place(2,30,0,0);BtlMember_GetActiveGauge(a)->blast=400000;
             BtlMember_Damage(b,BtlMember_GetActiveGauge(b)->health+1000,0x1C3);

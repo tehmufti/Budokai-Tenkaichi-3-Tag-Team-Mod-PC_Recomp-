@@ -1128,8 +1128,14 @@ s32 BtlSeqWinTalk_Setup(BtlSeqTalkCtx *ctx) {
     return 1;
 }
 
+#ifdef PORT
+static s32 winTalkWait;
+#endif
 /* State 5 enter: prepares the winner scene and hides HUD parts; mode 1 can be told to wait for the skip instead. */
 s32 BtlSeqWinTalk_Enter(BtlSeqTalkCtx *ctx) {
+#ifdef PORT
+    winTalkWait = 0;
+#endif
     Battle_GetWork()->flags |= BATTLE_FLAG_DEMO;
     ScrXfade_RequestCapture();
     ScrXfade_Start(1, 1.0f);
@@ -1187,6 +1193,18 @@ s32 BtlSeqWinTalk_Update(BtlSeqTalkCtx *ctx) {
     switch (ctx->step) {
     case 0:
     case 1:
+#ifdef PORT
+        {
+            /* A pose that can never be reached ends the wait: the fighter is out of the fight (an eliminated Royal
+               Rumble player was chosen for the lose scene and the match stood still on its body forever), or 10 s
+               passed. The scene then goes on to the results as after the line. */
+            extern s32 TagChallenge_Hidden(s32);
+            if (++winTalkWait > 300 || TagChallenge_Hidden(ctx->side[0])) {
+                ctx->step = 2;
+                break;
+            }
+        }
+#endif
         if (BtlCtrl_IsPoseReached(ctx->side[0])) {
             if (Voice_IsStopped(ctx->side[0]) || Ramp_Step(&ctx->timer)) {
                 ctx->step = 2;

@@ -868,7 +868,7 @@ static int switch_role(Peer *p,int playing,int fighter) {
         else {
             if(fighter<0) {
                 /* Keep the two team leaders as the first defaults. */
-                fighter=TagNet_TestCase()==2 && c.owner[1]<0?1:c.owner[c.size[0]]<0?c.size[0]:-1;
+                fighter=(TagNet_TestCase()==2 || TagNet_TestCase()==13 || TagNet_TestCase()==14 || TagNet_TestCase()==15) && c.owner[1]<0?1:c.owner[c.size[0]]<0?c.size[0]:-1;
                 for(i=0;fighter<0 && i<n;i++)if(c.owner[i]<0 || c.owner[i]==chosen)fighter=i;
             }
             if(fighter<0 && n<TN_FIGHTERS) {
@@ -1350,6 +1350,15 @@ int TagNet_Room(void) {
                 config.chara[0]=3;config.chara[1]=PortGame_IsBT4()?31:34;
                 config.options[TAG_OPT_FUSION_SECONDS]=10;config.options[TAG_OPT_FUSION_SWAP_SECONDS]=5;
             }
+            if(TagNet_TestCase()==14 || TagNet_TestCase()==15 || TagNet_TestCase()==16) {
+                config.options[TAG_OPT_TAG_ATTACKS]=1;
+                config.options[TAG_OPT_TAG_ATTACK_CPU]=TagNet_TestCase()==16?1:2;
+                config.options[TAG_OPT_TAG_ATTACK_COST]=0;
+                config.options[TAG_OPT_SHARED_TAG_ATTACK]=TagNet_TestCase()==16;
+                config.options[TAG_OPT_TAG_CHASE]=1;
+                config.options[TAG_OPT_TAG_CHASE_LINKS]=3;
+                config.options[TAG_OPT_TAG_CHASE_METER]=2;
+            }
             if(TagNet_TestCase()==3 || TagNet_TestCase()==4) {
                 for(i=0;i<10;i++)config.chara[i]=10;
                 config.options[TAG_OPT_SHARED_CLASH]=0;
@@ -1708,6 +1717,11 @@ void TagNet_Tick(unsigned blank) {
                     if((at/45)%2)pad[4]=(unsigned char)(role?200:55);
                     if(at%90<10)pad[1]&=~128;
                 }
+            }
+            if(TagNet_TestCase()>=14 && TagNet_TestCase()<=16) {
+                extern int TagOnline_TestTagInput(int);
+                int key=TagOnline_TestTagInput(role);
+                pad[0]&=~key;pad[1]&=~(key>>8);
             }
             if(TagNet_TestCase()==8 && role==popcount(player_mask())-1) {
                 /* Actual remote pad inputs exercise open/cancel, then the

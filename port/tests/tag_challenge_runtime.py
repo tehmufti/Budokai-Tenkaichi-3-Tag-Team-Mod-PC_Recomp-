@@ -12,6 +12,9 @@ p.add_argument('--departure-shots',action='store_true',help='Capture the first w
 p.add_argument('--output-root',default='port/build/oct22/gauntlets');args=p.parse_args()
 names=re.findall(r'^\{"([^"\n]+)",([01]),\d+,\d+,gauntlet_', (root/'src/battle/tag_gauntlets.inc').read_text(), re.MULTILINE)
 names=[name for name,game in names if int(game)==int(args.bt4)]
+# the towers (src/battle/tag_towers.inc) follow the authored presets
+names+=[name for name,game in re.findall(r'^\{"([^"\n]+)",([01]),\d+,\d+,tower_', (root/'src/battle/tag_towers.inc').read_text(), re.MULTILINE)
+        if int(game)==int(args.bt4)]
 assert names, 'No gauntlets found; refusing an empty run'
 out=root/args.output_root/('bt4' if args.bt4 else 'bt3')/('skip' if args.skip_intros else 'full');out.mkdir(parents=True,exist_ok=True)
 indices=[args.index] if args.index is not None else range(len(names)) if args.all else range(min(3,len(names)))

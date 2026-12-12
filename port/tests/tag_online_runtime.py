@@ -73,7 +73,7 @@ p.add_argument('--env', action='append', default=[], metavar='NAME=VALUE', help=
 a=p.parse_args()
 differ=a.differ or a.team_differ
 assert not a.teams or (a.party and a.rounds and a.party_mode==0) or a.host_pad
-if a.size is None:a.size='2,2' if a.case in (6,7) else '5,5'
+if a.size is None:a.size='2,2' if a.case in (6,7,14,15,16) else '5,5'
 # The host waits on the setup page only while the first guest has not claimed a fighter.
 assert not a.join_in_setup or (a.party and a.rounds and a.no_fighter=='guest' and a.players==3)
 root=pathlib.Path(__file__).resolve().parents[2]
@@ -184,8 +184,16 @@ def note():
         for line in lines[seen.get(name,0):]:
             if line.startswith('tagnet') and not re.search(r'frame \d+, confirmed \d+,',line):timeline.append((time.time(),name,line))
         seen[name]=len(lines)
-expected={1:['PASS 105'],2:['PASS 206'],3:['PASS check=99'],4:['PASS check=99'],6:['PASS check=99'],7:['PASS check=99'],8:['PASS 801','PASS 802','PASS 803'],10:['PASS 2510'],12:['PASS 2512']}
+expected={1:['PASS 105'],13:['PASS 1305'],2:['PASS 206'],3:['PASS check=99'],4:['PASS check=99'],6:['PASS check=99'],7:['PASS check=99'],8:['PASS 801','PASS 802','PASS 803'],10:['PASS 2510'],12:['PASS 2512'],
+          14:['PASS 1400','PASS 1401','PASS 1402','PASS 1404'],15:['PASS 1400','PASS 1501','PASS 1502'],
+          16:['PASS 1400','PASS 1401','PASS 1402','PASS 1404']}
 if a.party and a.rounds:expected[9]=['PASS 2500','PASS 2501']
+if a.case in (14,15,16):
+    # 14 human tag, 15 Team Chase, 16 CPU answer. Exercise cases 14 and 15 in persistent
+    # Team Battle rooms with --party --party-mode 0 --rounds 2, or all three in direct rooms.
+    assert a.players>=2 and int(a.size.split(',')[0])>=2
+    assert not a.party or (a.case!=16 and a.party_mode==0 and a.rounds and a.players==2)
+    if a.party:expected[a.case].append('PASS 1403')
 
 def spawn(name):
     e=env.copy();e['BT3_SAVES']=str(out/('saves-'+name));e['BT3_SETTINGS']=str(settings_file(name))
@@ -435,7 +443,7 @@ for name,proc,_,log in jobs:
     if a.rounds:
         assert return_complete(content), log
         for marker in expected.get(a.case,[]):
-            if a.party and name=='host' and marker=='PASS 2500':continue
+            if a.party and name=='host' and marker in ('PASS 2500','PASS 1403'):continue
             assert marker in content, (log,marker)
     elif a.disconnect and a.party and a.disconnect!='host':assert 'frame 1800,' in content, log
     elif a.disconnect and a.disconnect!='watch0':assert any(s in content for s in STOPPED), log

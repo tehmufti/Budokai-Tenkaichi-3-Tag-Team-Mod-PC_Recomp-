@@ -573,6 +573,10 @@ void BtlInput_Sample(BtlInputChr *chr) {
         extern s32 TagAssist_ConsumeR3(s32);
         if(TagAssist_ConsumeR3(chr->pad)) in->rawHeld &= ~PAD_R3;
     }
+    {
+        extern u32 TagAttack_InputMask(s32,u32);
+        in->rawHeld &= ~TagAttack_InputMask(chr->player,in->rawHeld);
+    }
     in->rawStickX = BtlInput_StickToByte(pad->left[0]);
     in->rawStickY = BtlInput_StickToByte(pad->left[1]);
 #ifdef PORT

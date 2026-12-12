@@ -839,16 +839,39 @@ void EftTechEvtTask_UpdateNormal(EftKTask *task) {
     EftTechEvtEntry *e = &gEftTechEvt->entries[src->objId];
     u64 ev = EftTechEvtTask_CollectEvents(w);
 
+    { /* A tag attack's Spirit Bomb (the maker's own pack lent into slot 5): its events on the plan's clock. */
+        extern s32 TagAttack_BallEvents(s32, s32, u32 *);
+        u32 bev;
+        if (TagAttack_BallEvents(src->objId, src->slot, &bev)) {
+            w->frame++;
+            w->flags |= 0x40000000;
+            if (bev & 0x200) e->events |= EFT_TECH_EVT_START;
+            if (bev & 0x4000) e->events |= EFT_TECH_EVT_40;
+            if (bev & 0x400) e->events |= EFT_TECH_EVT_FIRE;
+            if (bev & 0x800) { e->events |= EFT_TECH_EVT_END; BtlTask_SetDead(task); }
+            return;
+        }
+    }
     { /* An assist stays in its native firing loop until its own clash ends. */
         extern s32 TagAssist_BeamForSlot(s32,s32,Vec4 *,s32 *);
         Vec4 end;s32 age;
         if(TagAssist_BeamForSlot(src->objId,src->slot,&end,&age)) {
             extern void Port_TagAssistTrace(s32,s32,s32,s32);
             if(ev)Port_TagAssistTrace(src->objId,(s32)ev,w->useFrames,3000+w->frame);
-            if(src->slot==5) ev=w->frame==0?0x200:(w->frame==1?0x400:0);
+            /* Borrowed packs and tag attack beams (age < 0): charge phase (age <= -10000) emits START+40 once,
+               then firing emits START+40 (if not already charged) followed by FIRE once so SBC rings and fire FX start cleanly. */
+            if(age<=-10000) {
+                ev=(w->flags&0x20000000)?0:(0x200|0x4000);
+                w->flags|=0x20000000;
+            } else if(src->slot==5 || age<0) {
+                if(!(w->flags&0x20000000)) { ev=0x200|0x4000; w->flags|=0x20000000; }
+                else if(!(w->flags&0x10000000)) { ev=0x400; w->flags|=0x10000000; }
+                else ev=0;
+            }
             w->frame++;
             if(ev&0x200) e->events|=EFT_TECH_EVT_START;
             if(ev&0x400) e->events|=EFT_TECH_EVT_FIRE;
+            if(ev&0x4000) e->events|=EFT_TECH_EVT_40;
             w->flags|=0x40000000;
             return;
         }
@@ -2400,6 +2423,10 @@ void EftRushShot_Update(EftTask *task) {
                 advance = 1;
                 break;
         }
+    }
+    { /* a tag attack's Spirit Bomb flies the plan's path after its throw */
+        extern s32 TagAttack_BallPos(s32, s32, void *);
+        TagAttack_BallPos(arg->objId, arg->slot, &w->pos);
     }
     EftRushShot_UpdateAttached(task);
     if (EftShot_TestBits(arg->objId, 0x400)) {

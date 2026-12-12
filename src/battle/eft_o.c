@@ -493,6 +493,13 @@ void EftRays_Update(EftOTask *task) {
             }
         }
     }
+#ifdef PORT
+    /* Speed lines asked for on a fighter whose effect pack has no such ray texture (a tag attack's speedlines cue on
+       Android 18): nothing to draw. */
+    if (arg->res == NULL || arg->tex >= arg->res->count || arg->tex >= 4) {
+        w->flags |= EFT_RAYS_DEAD;
+    }
+#endif
     if (w->flags & EFT_RAYS_DEAD) {
         BtlTask_SetDead(task);
     } else {

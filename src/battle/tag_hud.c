@@ -6,6 +6,8 @@
 #include "battle/tag_hud_data.h"
 #include "battle/tag_fusion.h"
 #include "battle/tag_assist.h"
+#include "battle/tag_options.h"
+#include "battle/tag_session.h"
 #include "battle/btl_char_mgr.h"
 #include "battle/btl_cam.h"
 #include "battle/btl_seq.h"
@@ -64,11 +66,20 @@ void TagTeam_AfterUpdate(void) {
     s.teamCount = TagTeam_TeamCount(); s.winnerTeam = s.teamCount >= 3 ? TagTeam_WinningTeam() : -1;
     s.shared = BtlScene_IsSingleView();
     s.paused = (Battle_GetWork()->flags & BATTLE_FLAG_PAUSE) != 0;
-    s.shown = !s.paused && BtlSeq_IsFighting() && (gHud->flags & HUD_SHOW_GAUGES) &&
-        !DemoCam_IsActive() && BtlCam_GetPriorityView() < 0;
+    { extern s32 TagAttack_RushActor(void);   /* (a tag attack's rush: its starter's camera, HUD kept, as PCSX2) */
+      s.shown = !s.paused && BtlSeq_IsFighting() && (gHud->flags & HUD_SHOW_GAUGES) &&
+        !DemoCam_IsActive() && (BtlCam_GetPriorityView() < 0 || BtlCam_GetPriorityView() == TagAttack_RushActor()); }
     { extern s32 Port_TagShowcase(void); if(Port_TagShowcase())s.shown=0; }
     s.timeLeft = BtlSeq_GetTimeLeft(); s.frame = BtlSeq_GetClock()->ticks;
     s.reviveEnabled = TagRevive_Enabled(); s.reviveDuration = TagRevive_Duration(); s.reviveCost = TagRevive_Cost();
+    { extern s32 TagNet_Active(void),TagLobby_Practice(void),TagAttack_SharedCamera(void),TagAttack_Active(void);
+      s.tagAttacks = Port_TagOption(TAG_OPT_TAG_ATTACKS) && !TagLobby_Practice() &&
+          TagSession_Mode()!=TAG_MODE_FREE_FOR_ALL;
+      /* A tag attack shown full screen has no battle indicators over it, from the contact on (the rush start and
+         its run keep them, as PCSX2 does). */
+      extern s32 TagAttack_IsPlaying(void),TagAttack_Participant(s32);
+      if(TagAttack_IsPlaying() && (Port_TagOption(TAG_OPT_SHARED_TAG_ATTACK) ||
+         (TagNet_Active() ? TagAttack_Participant(TagOnline_PresentationActor(TagTeam_ViewActor(0))) : s.views==1))) s.shown=0; }
     for (i = 0; i < s.count; i++) {
         BtlMgrChr *chr = BtlChar_Get(i);
         BtlMgrGauge *g = BtlMember_GetActiveGauge(chr);
@@ -88,6 +99,32 @@ void TagTeam_AfterUpdate(void) {
             for(j=0;j<31 && label[j];j++)a->practiceLabel[j]=label[j];
         }
         a->fusionSeconds=TagFusion_Seconds(i);a->fusionRequest=TagFusion_Requester(i);
+        { extern s32 TagAttack_Meter(s32),TagAttack_Offer(s32); a->tagMeter=TagAttack_Meter(i); a->tagOffer=TagAttack_Offer(i); }
+        {
+            extern void TagChase_HudInfo(s32,s32 *);
+            s32 chase[4];
+            TagChase_HudInfo(i,chase);
+            a->chasePrompt=chase[0]; a->chaseTicks=chase[1]; a->chaseWindow=chase[2]; a->chaseGold=chase[3];
+        }
+        {
+            extern void TagAttack_HudInfo(s32,s32 *);
+            s32 info[10];
+            TagAttack_HudInfo(i,info);
+            a->tagCostKind=info[0]; a->tagCostNeed=info[1]; a->tagCostHave=info[2]; a->tagRefuse=info[3];
+            a->tagRefuseWho=info[4]; a->tagHintLeft=info[5]; a->tagHintRight=info[6]; a->tagOfferPlan=info[7];
+            {
+                extern const char *TagAttack_PlanTitle(s32);
+                s32 n, j;
+                char *dst[4];
+                dst[0]=a->tagHintLeftName; dst[1]=a->tagHintRightName; dst[2]=a->tagOfferName; dst[3]=a->tagCallName;
+                a->tagCallMate=info[9];
+                for(n=0;n<4;n++) {
+                    const char *t=TagAttack_PlanTitle(info[n<3?5+n:8]);
+                    for(j=0;j<39 && t[j];j++) dst[n][j]=t[j];
+                    dst[n][j]=0;
+                }
+            }
+        }
         a->fusionBody=TagFusion_SharedBody(i);
         a->fusionDuration=TagFusion_Duration(i);
         a->fusionController=TagFusion_Controller(i);
@@ -110,6 +147,7 @@ void TagTeam_AfterUpdate(void) {
         h->visible=s.shared?v==0:TagTeam_ViewVisible(v);
         if(!h->visible) continue;
         h->actor = TagOnline_PresentationActor(TagTeam_ViewActor(v));
+        { extern u32 TagAttack_Flash(s32); h->tagFlash = TagAttack_Flash(s.shared && !TagNet_Active() ? -1 : h->actor); }
         h->controlActor = TagTeam_ControlActor(v);
         h->takeover = TagTeam_TakeoverCandidate(v);
         h->spectating = TagTeam_Spectating(v);
@@ -120,6 +158,16 @@ void TagTeam_AfterUpdate(void) {
             h->takeover=TagNet_Observer()?-1:TagTeam_TakeoverCandidate(role);}
         }
         h->reviveBody = h->spectating ? -1 : TagRevive_Nearby(h->actor);
+        { /* CPU revive orders of this view's player (offline; local players 0..3) */
+            extern s32 TagCpuRevive_AskCandidate(s32,s32 *),TagCpuRevive_SendCandidate(s32,s32 *),TagCpuRevive_Note(s32,s32 *);
+            s32 body=-1;
+            h->reviveAsk=h->sendBody=h->sendHelper=-1;h->orderNote=0;h->orderActor=-1;
+            if(!TagNet_Active() && v<4) {
+                h->reviveAsk=TagCpuRevive_AskCandidate(v,&body);
+                h->sendHelper=TagCpuRevive_SendCandidate(v,&body);h->sendBody=body;
+                h->orderNote=TagCpuRevive_Note(v,&h->orderActor);
+            }
+        }
         TagTeam_ViewRect(v, h->rect);
         if(TagNet_Active()){h->rect[0]=h->rect[1]=0;h->rect[2]=512;h->rect[3]=448;}
         for (i = 0; i < s.count; i++) {

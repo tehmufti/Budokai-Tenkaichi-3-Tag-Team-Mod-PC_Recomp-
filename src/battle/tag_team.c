@@ -23,6 +23,7 @@
 #include "battle/tag_position.h"
 #include "battle/tag_view_layout.h"
 #include "battle/tag_squad.h"
+#include "battle/tag_attack.h"
 #include "sys/pad.h"
 #include "sys/save.h"
 #include "../../port/src/gs/tag_net.h"
@@ -51,6 +52,10 @@ static s32 unlockHeld[TAG_TEAM_CAPACITY],watchHeld[TAG_TEAM_CAPACITY];
 static s32 stickLatch[TAG_TEAM_CAPACITY],stickNeutral[TAG_TEAM_CAPACITY];
 static s32 stickPending[TAG_TEAM_CAPACITY],stickR3[TAG_TEAM_CAPACITY];
 static s32 pressAttacker[TAG_TEAM_CAPACITY],tapTarget[TAG_TEAM_CAPACITY],tapLife[TAG_TEAM_CAPACITY];
+/* "Keep My Target Until Defeated": the target a player last chose (button, stick, relock, or the
+   replacement after the old one fell). Anything else that moves a player's target while this one still
+   stands (the attacker switch, a grab's pairing) is undone once the fighter is free again. */
+static s32 keptTarget[TAG_TEAM_CAPACITY];
 static s32 viewCount = 1;
 static s32 assignment[TAG_TEAM_CAPACITY], assigned, winningTeam=-1;
 /* Three to five teams (Team Battle only): 2 in every other match, and then
@@ -95,6 +100,9 @@ void TagTeam_GrabContact(s32 attacker,s32 victim) {
     {extern void TagCamera_TestContact(s32,s32,s32);TagCamera_TestContact(attacker,victim,0);}
 }
 s32 TagTeam_CinematicPaused(s32 actor) {
+    /* A tag attack's fighters keep playing; with its shared camera the others wait. */
+    if(TagAttack_Participant(actor)) return 0;
+    if(TagTeam_Active() && (u32)actor<(u32)count && TagAttack_Pauses(actor)) return 1;
     return TagTeam_Active() && (u32)actor<(u32)count &&
         (TagFusion_Hidden(actor) || TagLobby_Hidden(actor) || TagLobby_Editing(actor) || TagChallenge_ModelHidden(actor) || BtlSeq_WaveIntroPaused(actor) || (cinematicPaused&(1u<<actor))!=0);
 }
@@ -167,6 +175,7 @@ s32 TagTeam_CanContact(s32 attacker,s32 victim) {
     if(TagChallenge_Hidden(attacker)||TagChallenge_Hidden(victim))return 0;
     if(BtlChar_TestFlag(BtlChar_Get(attacker),7) || BtlChar_TestFlag(BtlChar_Get(victim),7))return 0;
     if(TagTeam_CinematicPaused(attacker)||TagTeam_CinematicPaused(victim))return 0;
+    if(TagAttack_Blocks(attacker,victim))return 0;
     a=grab_other(attacker);b=grab_other(victim);
     if(a<0)a=rush_other(attacker);
     if(b<0)b=rush_other(victim);
@@ -288,7 +297,7 @@ s32 TagTeam_IsEnemy(s32 a, s32 b) {
     if(TagLobby_Practice())return TagLobby_Enemy(a,b);
     return a != b && TagTeam_Team(a) != TagTeam_Team(b);
 }
-s32 TagTeam_RingOutEnabled(void) { return !TagLobby_Practice() && TagSession_Mode()!=TAG_MODE_TRAINING && Port_TagOption(TAG_OPT_RING_OUT); }
+s32 TagTeam_RingOutEnabled(void) { return !TagLobby_Practice() && TagSession_Mode()!=TAG_MODE_TRAINING && Port_TagOption(TAG_OPT_RING_OUT) && TagRumble_RingOuts(); }
 s32 TagTeam_TransformFrequency(void) { return Port_TagOption(TAG_OPT_CPU_TRANSFORM); }
 s32 TagTeam_FusionsEnabled(void) { return Port_TagOption(TAG_OPT_FUSIONS) && TagTeam_Feature(TAG_FEATURE_FUSION); }
 s32 TagTeam_ShareClashCamera(s32 actor) {
@@ -554,6 +563,17 @@ void TagTeam_SetupDemo(s32 human, s32 team0, s32 team1) {
           TagChallenge_Select(Port_TagChallengeTest()-1);TagChallenge_SetupBattle();TagSession_Apply();
       }
     }
+    { extern s32 Port_TagRulesTest(void);
+      /* (BT3_TAG_TEST_RULES=4: a Royal Rumble from the demo roster, src/battle/tag_rules_test.c) */
+      /* (=30: the same rumble as two teams, nobody knocked out by the fixture: tag attacks inside a rumble) */
+      if(Port_TagRulesTest()==4 || Port_TagRulesTest()==5 || Port_TagRulesTest()==30) {
+          TagSession_Setup(TAG_MODE_RUMBLE,human?wantedPlayers:0);
+          if(Port_TagRulesTest()==30) TagSession_ChangeRule(0,1);
+          TagSession_Commit();
+          setup->rule.mode=BTL_MODE_VERSUS;
+          TagChallenge_SetupBattle();TagSession_Apply();
+      }
+    }
     TagLobby_TestSetup();
     BattleSetup_Finish();
     { extern s32 Port_TagTeamsTest(s32);
@@ -572,6 +592,8 @@ void TagTeam_Reset(void) {
     { extern void TagRevive_Reset(void); TagRevive_Reset(); }
     TagFusion_Reset();
     TagAssist_Reset();
+    TagAttack_Reset();
+    { extern void TagChase_Reset(void); TagChase_Reset(); }
     TagBalance_Reset();
     TagCpu_Reset();
     TagPosition_Reset();
@@ -606,6 +628,7 @@ void TagTeam_Reset(void) {
             s32 candidate = (i + j) % count;
             if (TagTeam_IsEnemy(i, candidate)) { targets[i] = candidate; break; }
         }
+        keptTarget[i] = targets[i];
     }
 }
 
@@ -703,7 +726,7 @@ static void ordered_target(s32 actor) {
     targets[actor]=ids[i<n?(i+1)%n:0];
 }
 void TagTeam_TargetHit(s32 actor,s32 attacker) {
-    if(Port_TagOption(TAG_OPT_TARGET_ATTACKER)!=2 || TagTeam_InputPlayer(actor)<0 ||
+    if(Port_TagOption(TAG_OPT_TARGET_ATTACKER)!=2 || Port_TagOption(TAG_OPT_KEEP_TARGET) || TagTeam_InputPlayer(actor)<0 ||
        TagTeam_LockedOff(actor) || !targetable(actor,attacker))return;
     tapTarget[actor]=attacker;tapLife[actor]=15;
 }
@@ -826,7 +849,8 @@ s32 TagTeam_Spectating(s32 view) {
     return !TagFusion_Hidden(actor) && !alive(actor);
 }
 static s32 watchable(s32 actor) {
-    return (u32)actor<(u32)count && !TagFusion_Hidden(actor) &&
+    extern s32 TagChallenge_Hidden(s32);
+    return (u32)actor<(u32)count && !TagFusion_Hidden(actor) && !TagChallenge_Hidden(actor) &&
         (alive(actor) || Port_TagOption(TAG_OPT_SPECTATE_FALLEN));
 }
 static s32 takeover_allowed(s32 player,s32 actor) {
@@ -929,8 +953,18 @@ s32 TagTeam_SetCpuTarget(s32 actor,s32 target) {
     return 1;
 }
 
+/* The team chase aims the fighter whose blow it is (a player's fighter too, as the PCSX2 version writes the target
+   table) at the enemy it chases; the kept target follows, so Keep My Target does not turn it back. */
+s32 TagTeam_SetChaseTarget(s32 actor,s32 target) {
+    if(!TagTeam_Active() || (u32)actor>=(u32)count || (u32)target>=(u32)count || !TagTeam_IsEnemy(actor,target)) return 0;
+    targets[actor]=target;
+    keptTarget[actor]=target;
+    return 1;
+}
+
 void TagTeam_Update(void) {
     s32 i;
+    if (TagTeam_Active() && (Battle_GetWork()->flags & BATTLE_FLAG_PAUSE)) TagAttack_PausedTick();
     if (!TagTeam_Active() || (Battle_GetWork()->flags & (BATTLE_FLAG_PAUSE | BATTLE_FLAG_LOADING))) return;
     TagLobby_Update();
     if(TagNet_IsParty() && TagNet_Active() && !TagLobby_Practice())for(i=0;i<count;i++) {
@@ -939,6 +973,8 @@ void TagTeam_Update(void) {
     }
     TagFusion_Update();
     TagAssist_Update();
+    TagAttack_Update();
+    { extern void TagChase_Update(void); TagChase_Update(); }   /* the team chase (tag_chase.c) */
     cinematic_pause();
     TagBalance_Update();
     TagPosition_Update();
@@ -954,8 +990,15 @@ void TagTeam_Update(void) {
             else relock(i);
         }
         if (BtlSeq_IsFighting() && player>=0 && alive(i)) {
+            s32 before=targets[i];
             TagTeam_TargetStick(i,gPad[player].held);
             TagTeam_TargetButtons(i,gPad[player].held);
+            /* The player's own choices (and the replacement of a fallen target) are what is kept. */
+            if(targets[i]!=before || !targetable(i,keptTarget[i]) || !TagTeam_IsEnemy(i,keptTarget[i]))
+                keptTarget[i]=targets[i];
+            else if(Port_TagOption(TAG_OPT_KEEP_TARGET) && targets[i]!=keptTarget[i] && !unlocked[i] &&
+                    !busy(i) && grab_other(i)<0 && rush_other(i)<0 && !TagAssist_Active(i))
+                targets[i]=keptTarget[i];
         }
     }
     if (BtlSeq_IsFighting()) for (i=0;i<viewCount;i++) {
@@ -1070,6 +1113,7 @@ s32 TagTeam_CheckEnd(s32 timeUp) {
         else if(hp[i]==hp[best]) tied=1;
     }
     if (!timeUp && remaining>1) return 0;
+    if(!timeUp && TagRumble_Continue())return 0; /* Royal Rumble: entrants still to come */
     if(!timeUp && live[0] && !live[1] && TagChallenge_Advance())return 0;
     winningTeam=best;
     result->reason = timeUp ? BTL_REASON_TIME_UP : BTL_REASON_KO;

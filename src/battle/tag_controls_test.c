@@ -271,7 +271,7 @@ void TagControls_TestTick(s32 tick) {
     BtlMgrChr *a=BtlChar_Get(0), *ally=BtlChar_Get(2);
     if(Port_TagControlsTest()==4) {ring_out_test(tick);return;}
     if(Port_TagControlsTest()==5) {corpse_safety_test(tick);return;}
-    if(Port_TagControlsTest()==3) {
+    if(Port_TagControlsTest()==3 || Port_TagControlsTest()==6) {
         if(tick==30) {
             Vec4 p={0,0,0,1},r={0,0,0,0};
             for(i=0;i<4;i++) {
@@ -286,13 +286,36 @@ void TagControls_TestTick(s32 tick) {
                 BtlMember_GetActiveGauge(c)->health=i==2?0:30000;
                 BtlMember_GetActiveGauge(c)->blast=0;
             }
-            for(i=0;i<15;i++)TagTeam_TargetInput(0,1);
-            TagTeam_TargetInput(0,0);
+            if(Port_TagControlsTest()==3) {
+                for(i=0;i<15;i++)TagTeam_TargetInput(0,1);
+                TagTeam_TargetInput(0,0);
+            }
         }
-        if(tick>30) {
+        if(tick>30 && Port_TagControlsTest()==3) {
             extern s32 TagRevive_Nearby(s32);
             Port_TagTestCheck(TagTeam_LockedOff(0)&&TagTeam_HudTarget(0)==-1,366);
             Port_TagTestCheck(TagRevive_Nearby(0)==2,367);
+        }
+        /* Mode 6: locked on the fallen teammate, its KO must not blank this
+           fighter's input record (flag B1 mirrors a defeated duel opponent). */
+        if(Port_TagControlsTest()==6) {
+            extern s32 BtlChar_TestFlag(BtlMgrChr *,s32),BtlChar_IsFrozen(BtlMgrChr *);
+            if(tick>=60 && tick<150 && TagTeam_Target(0)!=2)
+                for(i=0;i<4 && TagTeam_Target(0)!=2;i++)TagTeam_CycleTarget(0);
+            if(tick==150) {
+                extern void Port_TagTestState(s32,s32,s32,s32);
+                Port_TagTestState(TagTeam_InputPlayer(0),BtlChar_IsFrozen(a),TagTeam_Target(0),BtlChar_TestFlag(ally,7));
+                Port_TagTestCheck(!TagTeam_LockedOff(0) && TagTeam_Target(0)==2,368);
+            }
+            /* Two seconds locked on the body (an enemy's hit may later retarget the player). */
+            if(tick==211) Port_TagTestCheck(1,99);
+            if(tick>150 && tick<=210) {
+                extern void Port_TagTestState(s32,s32,s32,s32);
+                if(TagTeam_Target(0)!=2 || BtlChar_TestFlag(a,0xB1))
+                    Port_TagTestState(TagTeam_Target(0),BtlMember_GetActiveGauge(ally)->health,BtlChar_TestFlag(ally,7),a->action);
+                Port_TagTestCheck(TagTeam_Target(0)==2,369);
+                Port_TagTestCheck(!BtlChar_TestFlag(a,0xB1),1369);
+            }
         }
         if(tick==240)Port_TagTestCheck(1,99);
         return;

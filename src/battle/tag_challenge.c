@@ -34,8 +34,17 @@ typedef struct TagWaveFighter {s16 chara,costume,items[8];} TagWaveFighter;
 typedef struct TagWave {const char *name;s32 level,count;TagWaveFighter fighters[5];} TagWave;
 typedef struct TagGauntlet {const char *name;s32 bt4,count,capacity;const TagWave *waves;} TagGauntlet;
 #include "tag_gauntlets.inc"
+#include "tag_towers.inc"
+#include "battle/tag_rules.h"
 
 static s32 selection,refill=2,live,wave,rest,loading=-1,nextEnemy,enemyCount;
+/* The presets offered: the authored gauntlets, then the towers (tag_towers.inc), of the running game. */
+#define GAUNTLET_ENTRIES ((s32)(sizeof(gauntlets)/sizeof(*gauntlets)+sizeof(towers)/sizeof(*towers)))
+static const TagGauntlet *entry(s32 k) {
+    s32 n=(s32)(sizeof(gauntlets)/sizeof(*gauntlets));
+    return k<n?&gauntlets[k]:&towers[k-n];
+}
+static s32 is_tower(const TagGauntlet *g) {return g>=towers && g<towers+sizeof(towers)/sizeof(*towers);}
 #define WAVE_STATS_MAX 128
 static s32 waveTicks[WAVE_STATS_MAX],waveDamage[WAVE_STATS_MAX],completed;
 static s32 bannerTicks,bannerKind,announcedWave=-1,resultPending,resultVisible,resultPage;
@@ -49,13 +58,16 @@ static s32 testCompleted;
 static Vec4 testRestPosition,testIntroPosition;
 static const TagGauntlet *preset(void) {
     s32 i,count=0,chosen=selection;
-    for(i=0;i<sizeof(gauntlets)/sizeof(*gauntlets);i++)if(gauntlets[i].bt4==PortGame_IsBT4())count++;
+    for(i=0;i<GAUNTLET_ENTRIES;i++)if(entry(i)->bt4==PortGame_IsBT4())count++;
     if(!count)return NULL;
     chosen%=count;if(chosen<0)chosen+=count;selection=chosen;
-    for(i=0;i<sizeof(gauntlets)/sizeof(*gauntlets);i++)if(gauntlets[i].bt4==PortGame_IsBT4() && chosen--==0)return &gauntlets[i];
+    for(i=0;i<GAUNTLET_ENTRIES;i++)if(entry(i)->bt4==PortGame_IsBT4() && chosen--==0)return entry(i);
     return NULL;
 }
-s32 TagChallenge_Count(void) {s32 i,n=0;for(i=0;i<sizeof(gauntlets)/sizeof(*gauntlets);i++)if(gauntlets[i].bt4==PortGame_IsBT4())n++;return n;}
+s32 TagChallenge_Count(void) {s32 i,n=0;for(i=0;i<GAUNTLET_ENTRIES;i++)if(entry(i)->bt4==PortGame_IsBT4())n++;return n;}
+s32 TagChallenge_IsTower(void) {const TagGauntlet *g=preset();return g && is_tower(g);}
+/* Health of the fighters of wave w: the top floor of a tower is a boss with more health. */
+static s32 wave_health(s32 w) {const TagGauntlet *g=preset();return g && is_tower(g) && w==g->count-1?TAG_TOWER_BOSS_HEALTH:100;}
 void TagChallenge_Choose(s32 index) {selection=index;preset();}
 void TagChallenge_Select(s32 direction) {selection+=direction;preset();}
 s32 TagChallenge_FirstCount(void) {return preset()->waves[0].count;}
@@ -70,10 +82,11 @@ const char *TagChallenge_RefillLabel(void) {
     static const char *names[]={"None","1/4 bar","1/2 bar","1 bar","Full"};return names[refill];
 }
 s32 TagChallenge_Active(void) {return live;}
-s32 TagChallenge_Hidden(s32 actor) {return live && (u32)actor<10 && (hidden&(1u<<actor));}
+s32 TagChallenge_Hidden(s32 actor) {return (live && (u32)actor<10 && (hidden&(1u<<actor))) || TagRumble_Hidden(actor);}
 /* Retired opponents immediately leave targeting/revival, but their defeated
    models finish falling and remain in the arena for three seconds. */
 s32 TagChallenge_ModelHidden(s32 actor) {
+    if(TagRumble_Hidden(actor)) return 1;
     return TagChallenge_Hidden(actor) && !(departureTicks>0 && (departing&(1u<<actor)));
 }
 s32 TagChallenge_BetweenWaves(void) {return live && rest>0;}
@@ -84,6 +97,7 @@ static BattleItemSet equipment(const TagWaveFighter *f) {
 }
 void TagChallenge_SetupBattle(void) {
     const TagGauntlet *g=preset();s32 i;
+    if(TagSession_Rumble()) {TagRumble_SetupBattle();return;}
     if(TagSession_Mode()!=TAG_MODE_GAUNTLET || !g)return;
     Battle_GetSetup()->rule.timeLimit=0;
     BattleSetup_SetSide(1,BTL_CONTROL_CPU,0,g->capacity,1,1,0,NULL);
@@ -96,6 +110,7 @@ void TagChallenge_SetupBattle(void) {
 void TagChallenge_Begin(void) {
     s32 i;live=TagSession_Mode()==TAG_MODE_GAUNTLET;enemyCount=0;hidden=0;loading=-1;rest=0;wave=0;
     departing=0;departureTicks=0;
+    TagRumble_Begin();
     if(!live)return;
     for(i=0;i<TagTeam_Count();i++)if(TagTeam_Team(i)==1) {
         enemies[enemyCount]=i;originals[enemyCount++]=TagTeam_Side(i)->members[0];
@@ -103,6 +118,7 @@ void TagChallenge_Begin(void) {
 }
 void TagChallenge_Reset(void) {
     s32 i;const TagGauntlet *g=preset();
+    TagRumble_Reset();
     if(!live)return;
     wave=0;rest=0;loading=-1;nextEnemy=0;hidden=0;
     departing=0;departureTicks=0;
@@ -114,10 +130,11 @@ void TagChallenge_Reset(void) {
         void *a=m->buf[0],*b=m->buf[1];
         *m=originals[i];m->buf[0]=a;m->buf[1]=b;m->data=a;
         if(i>=g->waves[0].count)hidden|=1u<<enemies[i];
+        TagRules_SetHealth(enemies[i],wave_health(0));
     }
     Port_TagMenuTrace(85,0,g->count,g->waves[0].count,enemyCount,0);
 }
-void TagChallenge_End(void) {live=0;hidden=0;departing=0;departureTicks=0;rest=0;loading=-1;resultPending=resultVisible=0;}
+void TagChallenge_End(void) {live=0;hidden=0;departing=0;departureTicks=0;rest=0;loading=-1;resultPending=resultVisible=0;TagRumble_End();}
 s32 TagChallenge_Advance(void) {
     s32 i;static const s32 gains[]={0,2500,5000,10000,2000000000};
     if(!live)return 0;
@@ -129,6 +146,11 @@ s32 TagChallenge_Advance(void) {
     if(BtlJob_GetFreeCount()!=BTL_JOB_COUNT)return 1;
     completed=wave+1;bannerKind=2;bannerTicks=150;
     rest=450;nextEnemy=0;loading=-1;wave++;
+    /* The wave is over: nobody stays locked on to the opponent that just fell. The lock-on update clears this
+       every frame between waves, but a fighter frozen for the departure is not updated and kept it. */
+    for(i=0;i<TagTeam_Count();i++)if(TagTeam_Team(i)==0) {
+        BtlChar_ClearFlag(BtlChar_Get(i),5);BtlChar_ClearFlag(BtlChar_Get(i),0x13);
+    }
     /* The last opponent can die inside a cinematic. Release its camera file
        references before the loader replaces that fighter's animation bank. */
     {extern void DemoCam_ResetFighters(void);DemoCam_ResetFighters();DemoCam_Reset();}
@@ -158,6 +180,7 @@ static void begin_enemy(s32 index) {
     BattleItemSet items=equipment(f);BattleMember *m=&side->members[0];
     void *a=m->buf[0],*b=m->buf[1];BtlJob *job;
     BtlPartner_Release(BtlChar_Get(actor));TagFusion_Remove(actor);BtlScene_FreeChar(actor);
+    TagRules_SetHealth(actor,wave_health(wave));
     BtlMember_Init(m,f->chara,f->costume,0,CpuLevel_FromSetting(w->level),100,&items);
     m->buf[0]=a;m->buf[1]=b;m->data=b;
     side->form.chara=f->chara;side->form.costume=f->costume;side->form.variant=0;
@@ -186,8 +209,60 @@ static void finish_enemy(s32 actor) {
     BtlChar_ClearFlag(c,7);
     place_enemy(actor,nextEnemy);
 }
+/* ---- shared with the Royal Rumble (tag_rumble.c): the same loader and arrival as a wave's ---- */
+/* Starts loading fighter (chara, costume) at CPU level setting `level` into actor's slot; the caller waits for the
+   job queue to be free again before using the fighter. */
+void TagChallenge_LoadFighter(s32 actor,s32 chara,s32 costume,s32 level) {
+    BattleSide *side=TagTeam_Side(actor);
+    BattleItemSet items;BattleMember *m=&side->members[0];
+    void *a=m->buf[0],*b=m->buf[1];BtlJob *job;s32 i;
+    for(i=0;i<8;i++)items.id[i]=0;
+    BtlPartner_Release(BtlChar_Get(actor));TagFusion_Remove(actor);BtlScene_FreeChar(actor);
+    BtlMember_Init(m,chara,costume,0,CpuLevel_FromSetting(level),100,&items);
+    m->buf[0]=a;m->buf[1]=b;m->data=b;
+    side->form.chara=chara;side->form.costume=costume;side->form.variant=0;
+    job=BtlJob_Alloc();memset(job,0,sizeof(*job));job->step=BtlLoad_StepChara;job->kind=BTL_JOB_KIND_RESTART;
+    job->side=actor;job->chara=job->animChara=job->unk1C=job->voiceChara=chara;
+    job->costume=costume;job->initial=1;job->modelOnly=job->variant=0;
+    Job_Push((Job *)job);
+}
+/* A loaded fighter enters: fresh state, standing, full health, placed clear of the living fighters. */
+void TagChallenge_EnterFighter(s32 actor) {
+    BtlMgrChr *c=BtlChar_Get(actor);BtlMgrGauge *g;
+    s32 i;u32 occupied=0;Vec4 pos,rot;
+    memset(c,0,sizeof(*c));c->side=c->index=actor;c->pad=BattleSide_GetPad(actor);
+    BtlChar_BindObject(c);BtlChar_Reset(c);BtlAiMgr_ResetSide(actor);
+    BtlAct_ClearQueue(c);BtlAct_Request(c,0xB);BtlChar_PoseToObj(c,1);
+    BtlChar_ClearFlag(c,7);
+    for(i=0;i<TagTeam_Count();i++)if(i!=actor && TagTeam_IsAlive(i))occupied|=1u<<i;
+    pos=((BtlMovePose *)&c->pose)->pos;rot=((BtlMovePose *)&c->pose)->rot;
+    if(TagPosition_ReinforcementStart(actor,occupied,&pos,&rot)) {
+        BtlChar_Place(c,&pos,&rot,BtlStage_FindZoneNear(-1,&pos));BtlChar_PoseToObj(c,1);
+    }
+    g=BtlMember_GetActiveGauge(c);g->health=g->healthMax;g->lowHealth=g->lowHealthIdle=0;
+    BtlObj_Get(BattleSide_GetObjId(actor))->active=1;
+}
+/* The k-th distinct fighter of the running game's "every fighter" preset (the pool of random entrants);
+   0 past the end. */
+s32 TagChallenge_PoolFighter(s32 k,s32 *chara,s32 *costume) {
+    s32 i,w,f,n=0;
+    for(i=0;i<(s32)(sizeof(gauntlets)/sizeof(*gauntlets));i++) {
+        const TagGauntlet *g=&gauntlets[i];
+        if(g->bt4!=PortGame_IsBT4() || g->count<30) continue; /* the "Every Fighter" preset */
+        for(w=0;w<g->count;w++) for(f=0;f<g->waves[w].count;f++) {
+            s32 j,seen=0,ch=g->waves[w].fighters[f].chara;
+            for(j=0;j<w && !seen;j++){s32 e;for(e=0;e<g->waves[j].count;e++)if(g->waves[j].fighters[e].chara==ch)seen=1;}
+            for(j=0;j<f && !seen;j++)if(g->waves[w].fighters[j].chara==ch)seen=1;
+            if(seen) continue;
+            if(n++==k){*chara=ch;*costume=g->waves[w].fighters[f].costume;return 1;}
+        }
+        return 0;
+    }
+    return 0;
+}
 void TagChallenge_Update(void) {
     s32 i;const TagWave *w;
+    TagRumble_Update();
     if(!live)return;
     if(!(Battle_GetWork()->flags&BATTLE_FLAG_PAUSE)) {
         if(bannerTicks>0)bannerTicks--;
@@ -215,6 +290,8 @@ void TagChallenge_Update(void) {
                 /* Check the actual action and native flags after the last
                    simulation step, not just the mod's HUD/target settings. */
                 Port_TagTestCheck(BtlChar_Get(i)->action!=0x36,2156);
+                if(BtlChar_TestFlag(BtlChar_Get(i),5)) /* (what held it: the fighter's action, the one before, the rest tick) */
+                    Port_TagMenuTrace(93,i,BtlChar_Get(i)->action,BtlChar_Get(i)->prevAction,rest,BtlChar_IsFrozen(BtlChar_Get(i)));
                 Port_TagTestCheck(!BtlChar_TestFlag(BtlChar_Get(i),5),2157);
             }
             if(rest==200) {
@@ -325,9 +402,10 @@ void TagChallenge_Damage(s32 actor,s32 amount) {
     if(live && !rest && !resultPending && wave<WAVE_STATS_MAX && TagTeam_Team(actor)==0 && amount>0)
         waveDamage[wave]+=amount;
 }
-s32 TagChallenge_ResultVisible(void) {return live && resultVisible;}
+s32 TagChallenge_ResultVisible(void) {return (live && resultVisible) || TagRumble_ResultVisible();}
 s32 TagChallenge_ResultInput(s32 pad) {
     s32 pages=(completed+7)/8;
+    if(TagRumble_Active()) return TagRumble_ResultInput(pad);
     if(!live || !resultPending || !(BattleResult_GetFlags()&1))return 0;
     if(!resultVisible) {resultVisible=1;return 1;}
     if(gPad[pad].gamePressed&PADG_CROSS) {resultPending=resultVisible=0;Snd_PlaySe(1,1);return 1;}
@@ -337,21 +415,22 @@ s32 TagChallenge_ResultInput(s32 pad) {
 }
 void TagChallenge_Draw(void) {
     const TagGauntlet *g;char text[160];s32 i,total=0,damage=0;
+    if(TagRumble_Active()) {TagRumble_Draw();return;}
     if(!live)return;
     g=preset();
     if(resultVisible) {
         Ps_PageSet();Ps_SetShift(0);Ps_Align(1);
         Ps_Rect(14,24,498,424,Ps_Rgba(20,16,41,126),Ps_Rgba(28,28,60,126));
-        Ps_Heading(256,34,"GAUNTLET CLEARED",1.6f,460,128);
+        Ps_Heading(256,34,is_tower(g)?"TOWER CLEARED":"GAUNTLET CLEARED",1.6f,460,128);
         Ps_Text(256,76,g->name,0.95f,460,3);
         for(i=0;i<completed && i<WAVE_STATS_MAX;i++){total+=waveTicks[i];damage+=waveDamage[i];}
         sprintf(text,Port_TagText("Total time %d:%02d    Damage taken %d"),total/1800,total/30%60,damage);
         Ps_Text(256,108,text,0.8f,455,2);
-        Ps_Align(0);Ps_Text(32,145,"WAVE",0.65f,230,3);
+        Ps_Align(0);Ps_Text(32,145,is_tower(g)?"FLOOR":"WAVE",0.65f,230,3);
         Ps_Text(306,145,"TIME",0.65f,70,3);Ps_Text(389,145,"DAMAGE",0.65f,100,3);
         for(i=resultPage*8;i<completed && i<resultPage*8+8 && i<WAVE_STATS_MAX;i++) {
             f32 y=173+25*(i-resultPage*8);
-            sprintf(text,"%d. %s",i+1,g->waves[i].name);Ps_Text(32,y,text,0.7f,266,2);
+            sprintf(text,"%d. %s",i+1,is_tower(g)?Port_TagText(g->waves[i].name):g->waves[i].name);Ps_Text(32,y,text,0.7f,266,2);
             sprintf(text,"%d:%02d",waveTicks[i]/1800,waveTicks[i]/30%60);Ps_Text(306,y,text,0.75f,74,2);
             sprintf(text,"%d",waveDamage[i]);Ps_Text(389,y,text,0.75f,97,2);
         }
@@ -362,7 +441,8 @@ void TagChallenge_Draw(void) {
     if(Port_TagOption(TAG_OPT_HIDE_ALL_HUD) ||
        !Port_TagOption(bannerKind==2?TAG_OPT_ROUND_END_TEXT:TAG_OPT_WAVE_TITLE_TEXT))return;
     Ps_PageSet();Ps_SetShift(0);Ps_Align(1);
-    if(bannerKind==2)sprintf(text,Port_TagText("ROUND %d OVER"),completed);
+    if(bannerKind==2)sprintf(text,Port_TagText(is_tower(g)?"FLOOR %d CLEARED":"ROUND %d OVER"),completed);
+    else if(is_tower(g))sprintf(text,Port_TagText("FLOOR %d / %d - %s"),wave+1,g->count,Port_TagText(g->waves[wave].name));
     else sprintf(text,Port_TagText("WAVE %d - %s"),wave+1,g->waves[wave].name);
     Ps_TextExOuter(256,55,text,0.65f,340,Ps_Rgba(255,244,194,128),
         Ps_Rgba(255,206,82,128),Ps_Rgba(0,0,0,128),Ps_Rgba(0,0,0,128),0.8f);
