@@ -12,6 +12,8 @@ void TagAttack_Update(void);
    fighter this update and the native action does not run. */
 s32 TagAttack_ActorHook(void *chr, s32 actor);
 s32 TagAttack_Participant(s32 actor);
+/* A surviving fighter still owes recovery presses after a tag finisher. */
+s32 TagAttack_Down(s32 actor);
 s32 TagAttack_MutesVoice(s32 actor);   /* the cast says only the plan's lines (dash to hand-back) */
 /* Fighters a playing attack keeps still (shared camera); participants are never paused. */
 s32 TagAttack_Pauses(s32 actor);

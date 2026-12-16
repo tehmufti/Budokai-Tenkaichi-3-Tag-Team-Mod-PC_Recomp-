@@ -37,7 +37,9 @@
 #include "sys/pad.h"
 extern BtlMgrChr *BtlChar_Get(s32);
 extern s32 BtlChar_TestFlag(BtlMgrChr *, s32);
+extern s32 BtlChar_IsFree(BtlMgrChr *);
 static s32 recoveryHolder = -1, recoveryExpected, recoverySeen;
+static s32 missedImpactPrompt;
 extern BtlMgrGauge *BtlMember_GetActiveGauge(BtlMgrChr *);
 extern void BtlAct_Request(BtlMgrChr *, s32), BtlAct_ClearQueue(BtlMgrChr *);
 extern void BtlChar_Place(BtlMgrChr *, Vec4 *, Vec4 *, s32);
@@ -409,6 +411,11 @@ void TagAttack_TestTick(s32 frame) {
     if (doneTick && !second && tick >= doneTick && tick < doneTick + 45) {
         if (tick > doneTick) for (i = 0; i < 2; i++) if (recoveryExpected & (1 << i)) {
             BtlMgrChr *body = BtlChar_Get(i ? recoveryHolder : victim);
+            /* A single prompted frame before hitting the floor is insufficient.
+               Keep checking until the actor pays off the mash or leaves recovery. */
+            if (body->action >= 0xDA && body->action <= 0xDE &&
+                TagAttack_Down(i ? recoveryHolder : victim) && BtlChar_IsFree(body) &&
+                !BtlChar_TestFlag(body, 0xE7)) missedImpactPrompt |= 1 << i;
             if ((body->action == 0xD8 || body->action == 0xD9) && BtlChar_TestFlag(body, 0xE7))
                 recoverySeen |= 1 << i;
         }
@@ -418,6 +425,7 @@ void TagAttack_TestTick(s32 frame) {
         extern s32 TagAttack_TestHandback(s32);
         Port_TagAttackTrace(6979, plan, recoveryExpected, recoverySeen, recoveryHolder);
         Port_TagTestCheck(recoverySeen == recoveryExpected, 3198);
+        Port_TagTestCheck(missedImpactPrompt == 0, 3197);
         /* the battle camera after the hand-back (tag_attack.c handback_probe): its eye's smallest gap to a body in
            front of it, the sight line's smallest gap to another body, views measured */
         Port_TagAttackTrace(6995, plan, TagAttack_TestHandback(0), TagAttack_TestHandback(1), TagAttack_TestHandback(2));
@@ -431,12 +439,27 @@ void TagAttack_TestTick(s32 frame) {
             Port_TagAttackTrace(94, i, c->action, BtlAnim_GetId(c), BtlMember_GetActiveGauge(c)->health);
         }
         if (test == 7) {
-            /* now the other team's attack */
-            for (i = 0; i < TagTeam_Count() && TagTeam_Target(3) != initiator; i++) TagTeam_CycleTarget(3);
+            /* The CPUs have fought freely since the first offer. Stage the
+               reverse rush at the same range as the first one. Otherwise it
+               can miss from across the stage before testing the hand-off.
+               Leave the first victim's recovery and all meters untouched. */
+            for (i = 0; i < TagTeam_Count(); ++i) {
+                BtlMgrChr *c = BtlChar_Get(i);
+                Vec4 p = {0, -100, 0, 1}, r = {0, 0, 0, 0};
+                if (i == 3) { p.z = 110; r.y = 3.14159265f; }
+                else if (i == 4) { p.x = 70; p.z = 150; r.y = 3.14159265f; }
+                else if (i != initiator) continue;
+                BtlAct_ClearQueue(c);
+                BtlAct_Request(c, 0xB);
+                BtlChar_Place(c, &p, &r, BtlStage_FindZoneNear(-1, &p));
+            }
             second = 1;
         } else Port_TagTestCheck(1, 99);
     }
-    if (second == 1 && TagAttack_TestPhase() == 0 && TagAttack_TestCanStart(3) && TagAttack_TestOffer(3)) second = 2;
+    if (second == 1 && tick > doneTick + 45 && TagAttack_TestPhase() == 0 && catchable(initiator)) {
+        for (i = 0; i < TagTeam_Count() && TagTeam_Target(3) != initiator; i++) TagTeam_CycleTarget(3);
+        if (TagTeam_Target(3) == initiator && TagAttack_TestCanStart(3) && TagAttack_TestOffer(3)) second = 2;
+    }
     if (second == 2 && TagAttack_TestPhase() == 3 && !secondStart) secondStart = tick;
     if (second == 2 && secondStart && !secondDone && TagAttack_TestPhase() == 0) {
         secondDone = tick;

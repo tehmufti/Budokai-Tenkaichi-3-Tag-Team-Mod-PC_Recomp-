@@ -1,5 +1,8 @@
 #include "common.h"
 #include "battle/btl_act_c.h"
+#ifdef PORT
+#include "battle/tag_attack.h"
+#endif
 
 /*
  * Fighter action handlers, third slice: 0x1EA5F8..0x1EE058 (a slice of the original handler file: its float
@@ -170,6 +173,12 @@ s32 BtlAct_DownHandler(Chr *chr, s32 phase) {
     s32 voice;
     s32 fx;
     s32 clear;
+    /* Impact and bounce are part of the same knockdown as the fall.
+       High-health tag victims can owe presses with gauge +0x28 clear. */
+    s32 tagDown = 0;
+#ifdef PORT
+    if (phase == 1 || phase == 2) tagDown = TagAttack_Down(chr->player);
+#endif
 
     if (phase == 0) {
         common = -1;
@@ -245,7 +254,7 @@ s32 BtlAct_DownHandler(Chr *chr, s32 phase) {
         BtlMove_Step(chr, 6, 5, 6, 0.0f, BTL_KMH(50.0f) / 3.0f);
         BtlMove_ApplyGravity(chr);
         BtlActB_SetReactionFlags(chr);
-        if (BtlMember_GetActiveGauge(chr)->unk28 != 0 && BtlChar_IsFree(chr)) {
+        if ((tagDown || BtlMember_GetActiveGauge(chr)->unk28 != 0) && BtlChar_IsFree(chr)) {
             BtlChar_SetFlag(chr, 0xE7);
             if (BtlInput_IsPressed(chr, 0x100000)) {
                 chr->unk1000--;
@@ -254,7 +263,7 @@ s32 BtlAct_DownHandler(Chr *chr, s32 phase) {
     }
     if (phase == 2) {
         if (BtlChar_IsFree(chr)) {
-            if (BtlMember_GetActiveGauge(chr)->unk28 == 0 || chr->unk1000 <= 0) {
+            if ((!tagDown && BtlMember_GetActiveGauge(chr)->unk28 == 0) || chr->unk1000 <= 0) {
                 if (chr->unkD44 >= 10) {
                     if (BtlAct_CheckRecoveryInput(chr, 0)) {
                         BtlAct_Request(chr, BtlAct_GetQueued(chr));

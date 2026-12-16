@@ -1,4 +1,4 @@
-/* Real move startup, visibility and pause checks. Opt-in cinema cases 4..9. */
+/* Real move startup, visibility and pause checks. Opt-in cinema fixtures. */
 #include "common.h"
 #include "battle/tag_team.h"
 #include "battle/btl_ai_seq_a.h"
@@ -111,10 +111,77 @@ static void pause_regression(s32 tick,s32 kind) {
     }
     if(tick==1500)Port_TagTestCheck(0,2419);
 }
+/* BT4 Hit: both Blast 1 skills have to follow the current lock across the
+ * two teams, including when Hit is a non-leader. Keep the other two actors
+ * clear of the strike. Measure the actual stun, teleport and release. */
+static void hit_skill_test(s32 tick, s32 kind) {
+    extern s32 BtlSkill_GetFrames(BtlActJChr *, s32);
+    extern BtlMgrMember *BtlMember_GetActive(BtlMgrChr *);
+    static s32 stunTicks, warped, cost, duration, otherChanged;
+    s32 actor = kind >= 30 ? 2 : 0;
+    s32 opponent = 3;
+    s32 slot = (kind - 28) % 2;
+    BtlMgrChr *hit = BtlChar_Get(actor);
+    BtlMgrChr *target = BtlChar_Get(opponent);
+    BtlMgrGauge *gauge = BtlMember_GetActiveGauge(hit);
+    s32 i;
+    if (tick == 30) {
+        Port_TagTestCheck(PortGame_IsBT4() && BtlMember_GetActive(hit)->chara == 78, 2430);
+        stunTicks = warped = cost = otherChanged = 0;
+        Port_TagOptionSet(TAG_OPT_CINEMATIC_PAUSE, 0);
+        Port_TagOptionSet(TAG_OPT_SHARED_SPECIAL, 0);
+        for (i = 0; i < 4; ++i) {
+            BtlMgrChr *c = BtlChar_Get(i);
+            StgGroundHit floor;
+            Vec4 p = {i == actor || i == opponent ? 0 : i == 1 ? 300.0f : -300.0f,
+                      0, i == opponent ? 21.0f : 0, 1};
+            Vec4 r = {0, (i & 1) ? 3.14159265f : 0, 0, 0};
+            p.y = BtlStage_GetTop() + 1;
+            BtlStage_ProbeGround(-1, &p, &floor);
+            p.y = floor.y;
+            BtlAct_ClearQueue(c);
+            BtlAct_Request(c, 0xB);
+            BtlChar_Place(c, &p, &r, BtlStage_FindZoneNear(-1, &p));
+            BtlMember_GetActiveGauge(c)->health = 100000;
+            c->freeze = c->freezeNext = c->freezeDelay = 0;
+        }
+        gauge->blast = gauge->blastMax;
+        for (i = 0; i < 4 && TagTeam_Target(actor) != opponent; ++i) TagTeam_CycleTarget(actor);
+    }
+    if (tick == 35) {
+        BtlActJChr *a = (BtlActJChr *)hit;
+        Port_TagTestCheck(TagTeam_Target(actor) == opponent && BtlAct_CanUseSkill(a, slot), 2431);
+        duration = BtlSkill_GetFrames(a, slot);
+        BtlAct_Request(hit, BtlAct_GetSkillAction(a, slot));
+    }
+    if (tick > 35) {
+        if (gauge->blast < gauge->blastMax) cost = 1;
+        if (target->action == 0xD3) ++stunTicks;
+        if (((BtlMovePose *)&hit->pose)->pos.z > ((BtlMovePose *)&target->pose)->pos.z + 2.0f)
+            warped = 1;
+        for (i = 0; i < 4; ++i) {
+            if (i == actor || i == opponent) continue;
+            if (BtlChar_Get(i)->action == 0xD3 || TagTeam_CinematicPaused(i) ||
+                BtlMember_GetActiveGauge(BtlChar_Get(i))->health != 100000) otherChanged = 1;
+        }
+        if (tick == 150) {
+            Port_TagSpecialTrace(tick, slot, warped, stunTicks, duration);
+            Port_TagTestCheck(!otherChanged, 2432);
+            Port_TagTestCheck(cost && !BtlChar_IsFrozen(hit) && !BtlChar_IsFrozen(target), 2433);
+            Port_TagTestCheck(slot ? stunTicks >= duration && target->action != 0xD3 :
+                              warped && !stunTicks, 2434);
+            Port_TagTestCheck((BtlMember_GetActiveGauge(target)->health < 100000) == slot, 2435);
+            Port_TagTestCheck(hit->action != 0xFF && hit->action != 0xFE, 2436);
+            Port_TagTestCheck(1, 99);
+        }
+    }
+}
+
 void TagSpecial_TestTick(s32 tick) {
     static s32 startup,paused,damage,settled,targetPaused,checkedTimers;
     s32 i,kind=Port_TagCinemaTest(),shared=kind==6||kind==7;
     BtlMgrChr *a=BtlChar_Get(0);
+    if (kind >= 28 && kind <= 31) { hit_skill_test(tick, kind); return; }
     if(kind>=19 && kind<=27){pause_regression(tick,kind);return;}
     if(kind>=16 && kind<=18){melee_contact_test(tick,kind);return;}
     if(tick==30) {
