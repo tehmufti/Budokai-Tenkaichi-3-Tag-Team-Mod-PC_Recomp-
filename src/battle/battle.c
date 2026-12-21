@@ -138,6 +138,9 @@ extern void Gsc_Update(void);
 extern void BtlScript_Update(void);
 /* Puts every battle subsystem back to the start of a match (first start and rematch) and fades in over 1 s. */
 s32 Battle_Restart(void) {
+#ifdef PORT
+    {extern void Port_RagdollsReset(void);Port_RagdollsReset();}
+#endif
     TagTeam_Reset();
     TagChallenge_Reset();
     Snd_StopBankAndResume(TagTeam_Active() ? ((1u<<(4+PORT_FIGHTER_CAPACITY))-4) : 0x3C);
@@ -391,12 +394,16 @@ void Battle_Loop(void) {
         } }
 #endif
         TagTeam_AfterUpdate();
+#ifdef PORT
+        {extern void Port_RagdollsDraw(void);Port_RagdollsDraw();}
+#endif
         if (Battle_IsSplitScreen() && draw) {
             Battle_DrawSplit();
         } else {
             Battle_Draw();
         }
 #ifdef PORT
+        {extern void Port_RagdollsRestore(void);Port_RagdollsRestore();}
         { extern void TagOnline_EndDraw(void); TagOnline_EndDraw(); }
 #endif
         TagChallenge_Draw();

@@ -1090,3 +1090,5 @@ L1 / R1 change the page. Dimmed fighters are already entrants.	L1 / R1 cambian d
 Cross chooses the fighter. L1 / R1 change the costume. Square resets all.	Cruz elige el luchador. L1 / R1 cambian el traje. Cuadrado reinicia todo.
 Reset	Reiniciar
 Cross chooses the fighter. L1 / R1 switch Pick in Select / Random. Square resets all.	Cruz elige el luchador. L1 / R1: Elegir en selección o Aleatorio. Cuadrado reinicia.
+Active Ragdolls	Física de impactos
+Offline only. Fighters tumble after launches and struggle to stay up when exhausted or at 30% health or less.	Solo sin conexión. Los luchadores ruedan tras salir despedidos y pierden el equilibrio al agotarse o con un 30% de salud o menos.

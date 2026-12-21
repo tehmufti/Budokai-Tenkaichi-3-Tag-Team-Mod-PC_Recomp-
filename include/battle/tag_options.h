@@ -160,7 +160,8 @@
  X(TAG_CHASE,"tag_chase","Team Chase",13,0,1,1,1,"After a blow sends an enemy flying, teammates take turns chasing it with Cross and finish together with Triangle.") \
  X(TAG_CHASE_LINKS,"tag_chase_links","Team Chase: Chases Before the Finisher",13,1,8,1,3,"How many chases come before the team finisher.") \
  X(TAG_CHASE_METER,"tag_chase_meter","Team Chase: Tag Meter",13,0,2,1,2,"What a chase does to tag meters: each landed chase adds 8 % to the chaser's, no change, or the opener pays 25 %.") \
- X(TAG_CHASE_LARGE_HUD,"tag_chase_large_hud","Team Chase: Larger Center Prompt",13,0,1,1,0,"The chase prompt is drawn larger in the middle of your view.")
+ X(TAG_CHASE_LARGE_HUD,"tag_chase_large_hud","Team Chase: Larger Center Prompt",13,0,1,1,0,"The chase prompt is drawn larger in the middle of your view.") \
+ X(ACTIVE_RAGDOLLS,"tag_active_ragdolls","Active Ragdolls",1,0,1,1,0,"Offline only. Fighters tumble after launches and struggle to stay up when exhausted or at 30% health or less.")
 /* Group 14, one row per tag attack (TAG_DAMAGE_DOUBLE_FINISH .. TAG_DAMAGE_CRIMSON_RELAY): the attack's own damage,
    0 = the general amount (TAG_ATTACK_DAMAGE). Help kept short: the native menu draws it on one line. */
 #define TAG_DAMAGE_HELP "This attack's own damage. One health bar is 10000."

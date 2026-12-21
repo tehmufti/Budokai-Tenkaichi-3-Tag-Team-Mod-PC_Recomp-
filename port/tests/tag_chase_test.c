@@ -127,7 +127,7 @@ static void catalogue(void) {
     int k, i, prevPage = -1, n = 0;
     /* four new stable ids appended after CPU Tag Attacks: every older id keeps its number */
     CHECK(!strcmp(tagOptionGroups[13], "Tag Attacks"));
-    CHECK(TAG_OPT_TAG_CHASE == TAG_OPT_TAG_ATTACK_CPU + 1 && TAG_OPT_TAG_CHASE_LARGE_HUD == TAG_OPT_COUNT - 1);
+    CHECK(TAG_OPT_TAG_CHASE == TAG_OPT_TAG_ATTACK_CPU + 1 && TAG_OPT_TAG_CHASE_LARGE_HUD + 1 == TAG_OPT_ACTIVE_RAGDOLLS);
     for (k = 0; k < 4; k++) {
         const TagOptionInfo *o = &tagOptionInfo[rows[k].id];
         CHECK(rows[k].id == TAG_OPT_TAG_CHASE + k);

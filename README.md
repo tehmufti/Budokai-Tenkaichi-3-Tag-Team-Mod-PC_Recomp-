@@ -8,9 +8,11 @@ Fight together with up to ten fighters on the field at once. This native version
 brings Tag Team battles to [Tenkaichi3Decomp](https://github.com/z3xox/Tenkaichi3Decomp),
 with BT3 and BT4 support, local split-screen, and direct online rooms.
 
-Download the [latest release](https://github.com/tehmufti/Budokai-Tenkaichi-3-Tag-Team-Mod-PC_Recomp-/releases/tag/v0.1.0-beta.7) for Windows or Linux.
+Download the [latest release](https://github.com/tehmufti/Budokai-Tenkaichi-3-Tag-Team-Mod-PC_Recomp-/releases/tag/v0.1.0-beta.8) for Windows or Linux.
 This beta runs without PCSX2. Setup imports the game data from your own supported `.iso`;
 no game disc or save data is included in the download.
+
+Turn on **Mod Settings → Combat → Active Ragdolls** for tumbling landings and physical hit reactions in offline fights. It’s off by default.
 
 ## What's here
 

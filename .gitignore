@@ -40,3 +40,5 @@ port/build_release/
 /stages/
 /songs/
 /textures/
+/port/physics/windows/
+/port/physics/linux/

@@ -178,6 +178,11 @@ or skip CPU-only matches. Results return to the bracket for the next round.
 Rounds have no duel timer. Ring-outs leave that fighter permanently down;
 remaining teammates continue, and players can take over a living CPU teammate.
 
+**Combat → Active Ragdolls** is off by default. In offline modded fights,
+throws and launches can send fighters tumbling across the ground. Exhausted
+fighters and those at 30% health or less have a harder time keeping their
+balance. Giants and incompatible character models keep the usual animations.
+
 **Combat → Clash Button Prompts** optionally replaces mashing and stick spinning
 with successive button prompts. A correct press immediately shows the next
 button; a wrong press briefly blocks scoring. It is off by default and applies

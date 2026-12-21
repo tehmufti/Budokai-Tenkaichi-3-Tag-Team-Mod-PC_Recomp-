@@ -15,7 +15,12 @@ static void catalogue(void) {
     /* a new stable id appended to the catalogue: every older id keeps its number (the team chase's four rows came
        after it: TAG_OPT_TAG_CHASE ..) */
     CHECK(TAG_OPT_TAG_ATTACK_CPU == TAG_OPT_TAG_DAMAGE_CRIMSON_RELAY + 1);
-    CHECK(TAG_OPT_TAG_CHASE == TAG_OPT_TAG_ATTACK_CPU + 1 && TAG_OPT_TAG_CHASE_LARGE_HUD == TAG_OPT_COUNT - 1);
+    CHECK(TAG_OPT_TAG_CHASE == TAG_OPT_TAG_ATTACK_CPU + 1 && TAG_OPT_TAG_CHASE_LARGE_HUD == TAG_OPT_ACTIVE_RAGDOLLS - 1);
+    CHECK(TAG_OPT_ACTIVE_RAGDOLLS == TAG_OPT_COUNT - 1);
+    CHECK(tagOptionInfo[TAG_OPT_ACTIVE_RAGDOLLS].initial == 0);
+    CHECK(tagOptionInfo[TAG_OPT_ACTIVE_RAGDOLLS].group == 1);
+    CHECK(!strcmp(tagOptionInfo[TAG_OPT_ACTIVE_RAGDOLLS].key, "tag_active_ragdolls"));
+    CHECK(TagOption_Shown(TAG_OPT_ACTIVE_RAGDOLLS, 0) && TagOption_Shown(TAG_OPT_ACTIVE_RAGDOLLS, 1));
     CHECK(!strcmp(o->key, "tag_attack_cpu") && !strcmp(o->label, "CPU Tag Attacks"));
     /* the Tag Attacks group; On (0, the default), Answer players only (1), Off (2) */
     CHECK(o->group == 13 && !strcmp(tagOptionGroups[o->group], "Tag Attacks"));

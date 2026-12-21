@@ -4,6 +4,10 @@ Use a separate build folder or checkout when working on a different target.
 Windows and Linux builds share some generated files and should run sequentially.
 The modded modes are intended for the 64-bit targets.
 
+## Optional physics
+
+For Active Ragdolls, follow the [physics build instructions](../port/physics/README.md). The offline setting starts off. Build both platform libraries before packaging for that platform.
+
 ## Linux
 
 The upstream installer can prepare a source build from your own unmodified USA

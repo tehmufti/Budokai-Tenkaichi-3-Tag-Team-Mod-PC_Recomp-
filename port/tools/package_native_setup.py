@@ -26,7 +26,7 @@ def main():
     parser.add_argument('--sdl', type=Path)
     parser.add_argument('--launcher', type=Path, default=ROOT / 'port/build/Play.exe')
     parser.add_argument('--output', type=Path, default=ROOT / 'port/build/native-setup')
-    parser.add_argument('--version', type=int, default=7, help='Native beta release number')
+    parser.add_argument('--version', type=int, default=8, help='Native beta release number')
     args = parser.parse_args()
     windows = args.platform == 'windows'
     if windows != (sys.platform == 'win32'):
@@ -62,6 +62,13 @@ def main():
     (engine / 'TagTeam.dat').write_bytes(b'TTMD' + dat[4:])
     licenses = payload / 'licenses'
     licenses.mkdir(exist_ok=True)
+    physics = ROOT / 'port' / 'physics'
+    folder = physics / ('windows' if windows else 'linux')
+    libraries = ('ImpactPhysics.dll', 'mujoco.dll') if windows else ('libImpactPhysics.so', 'libmujoco.so.3.3.7')
+    (engine / 'physics').mkdir(exist_ok=True)
+    for lib in libraries:
+        shutil.copy2(folder / lib, engine / 'physics' / lib)
+    shutil.copytree(physics / 'licenses', licenses / 'MuJoCo', dirs_exist_ok=True)
     upstream.take_translations(payload)
     upstream.take_lang(payload)
     upstream.take_fonts(payload, licenses)
@@ -78,6 +85,7 @@ def main():
         'Double-click the game picture or press Alt+Enter to switch fullscreen. F11 also works.\n'
         'F1 opens graphics, controller, language and mod settings. Online modes are in the game menu.\n'
         'Mod Settings > Controls changes target, lock-off and menu buttons. F1 > Controls changes keyboard and gamepad bindings.\n'
+        'For physical hit reactions and tumbling landings in offline battles, turn on Mod Settings > Combat > Active Ragdolls.\n'
         'Your saves are in saves/. Setup copies imported saves; it never changes the original.\n'
         'English and Spanish mod menus are included. Disc audio comes from your selected disc.\n'
         'BT3: USA, Europe/Australia, Japan. BT4: B14 REV2 English and Spanish.\n\n'
