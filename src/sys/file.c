@@ -444,15 +444,21 @@ s32 File_UpdateRequests(void) {
 #ifdef PORT
     extern s32 Port_FastFileQueue(void);
     extern u32 Port_LoadTimeUs(void);
-    if (Port_FastFileQueue()) {
-        u32 started = Port_LoadTimeUs();
+    extern s32 TagNet_Enabled(void);
+    /* A read completes synchronously on PC. A wall-clock deadline can put
+       two peers on different ticks when swapping a fighter mid-match.
+       In a room, always drain the same number of ready steps, including
+       on a rollback. Retain the UI time budget for local play. */
+    s32 room = TagNet_Enabled();
+    if (room || Port_FastFileQueue()) {
+        u32 started = room ? 0 : Port_LoadTimeUs();
         s32 step;
         for (step = 0; step < 32; step++) {
             s32 state = gFileReq.state;
             s32 count = File_GetPendingCount();
             if (File_UpdateRequestStep()) return 1;
             if (state == gFileReq.state && count == File_GetPendingCount()) break;
-            if ((u32)(Port_LoadTimeUs() - started) >= 2000) break;
+            if (!room && (u32)(Port_LoadTimeUs() - started) >= 2000) break;
         }
         return 0;
     }

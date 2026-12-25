@@ -478,6 +478,18 @@ s32 BtlStage_GetPlace2C(Vec4 *pos, Vec4 *rot) {
     return 1;
 }
 
+#ifdef PORT
+/* B14 selects one of six effect packs from the outgoing stage. Its
+   neighbour byte is the destination, which can share the same effect.
+   Read this before the old stage data is unloaded, even during loading. */
+s32 BtlStage_TransitionFile(void) {
+    s32 kind = 0;
+    if (gBtlStage && gBtlStage->data && gBtlStage->data->info)
+        kind = ((const s8 *)gBtlStage->data->info)[0xC];
+    return 0x1BB + ((u32)kind < 6 ? kind : 0);
+}
+#endif
+
 /* What a stage change leads to: 0xF, 3 or -1 by the stage's change kind. */
 s32 BtlStage_GetChangeTarget(void) {
     s32 kind;

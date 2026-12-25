@@ -114,14 +114,19 @@ f32 BtlOpp_GetGapXZ(BtlFlagChr *chr) {
 }
 
 /* Yaw of the direction to the opponent; 0 when it is straight above or below. */
-f32 BtlOpp_GetYaw(BtlFlagChr *chr) {
-    Vec4 d;
+f32 BtlOpp_YawTo(BtlFlagChr *chr, BtlFlagChr *other) {
+    Vec4 d, pos;
 
-    BtlOpp_GetDelta(chr, &d);
+    BtlChar_GetSnapPos(other, &pos, 6);
+    Vec4_Sub(&d, &pos, &BtlChar_GetPos(chr)->pos);
     if (__builtin_fabsf(d.x) < 0.0001f && __builtin_fabsf(d.z) < 0.0001f) {
         return 0.0f;
     }
     return atan2f(d.x, d.z);
+}
+
+f32 BtlOpp_GetYaw(BtlFlagChr *chr) {
+    return BtlOpp_YawTo(chr, OPPONENT(chr));
 }
 
 /* Yaw to the opponent relative to the fighter's own rotation. */

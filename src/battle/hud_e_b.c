@@ -986,6 +986,31 @@ void HudPrompt_SetButton(s32 side, s32 button, s32 group) {
     }
 }
 
+/* A live clash scores input immediately. A charge/boost row can still be in
+   its accepted animation, during which SetButton normally ignores all input. */
+void HudPrompt_SetSequence(s32 side, s32 icon) {
+    HudPromptIcon *button = &gHudPrompt->btn.icon[side];
+    s32 kind = 4 + (icon & 3);
+    s32 group = (u32)icon < 16 ? icon / 4 : 0;
+    gHudPrompt->cmd.on[side] = 0;
+    gHudPrompt->cmd.state[side] = -1;
+    gHudPrompt->row.count[side] = 0;
+    gHudPrompt->nameIdx[side] = -1;
+    Ramp_Stop(&gHudPrompt->nameFade[side]);
+    Ramp_Stop(&gHudPrompt->cmdRamp[side]);
+    Ramp_Stop(&gHudPrompt->cmdBlink[side]);
+    if (gHudPrompt->btnState[side] == 6 && gHudPrompt->btn.kind[side] == kind &&
+        gHudPrompt->btnGroup[side] == group) return;
+    HudPrompt_SetButton(side, kind, group);
+    /* Enter the fully visible held-button frame. Repeating the normal
+       fade-in per input makes a fast sequence almost invisible. */
+    gHudPrompt->btnState[side] = 6;
+    button->timer = 0;
+    button->frame = 1;
+    button->restart = 1;
+    Ramp_Start(&gHudPrompt->btnPulse[side], 0.1f, 1.0f, 0.0f);
+}
+
 /* Asks for a command row: `count` icons with their animation modes, and the entry of the name list to draw
    above it (-1: none; a name on show then fades out over 0.3 s). Ignored while the side's button prompt is
    active, and when the row on show is the same. An icon below 16 with mode 2 restarts its animation at once. */

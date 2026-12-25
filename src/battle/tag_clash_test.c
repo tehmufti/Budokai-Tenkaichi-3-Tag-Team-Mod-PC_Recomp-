@@ -2,6 +2,8 @@
  * the game's real action handlers, placement, prompts and result logic run. */
 #include "common.h"
 #include "battle/tag_clash.h"
+#include "battle/hud_e.h"
+extern void HudPrompt_SetSequence(s32, s32);
 #include "battle/btl_char_flag.h"
 #include "battle/tag_options.h"
 #include "battle/btl_cam.h"
@@ -86,6 +88,23 @@ void TagClash_TestTick(s32 tick) {
         /* This interruption fixture enters the struggle handler without
            emitting beams. Its camera is covered by TagBeam_TestTick. */
         Port_TagTestCheck(BtlClash_State(3)==2 && BtlClash_State(0)==2,58);
+        if (BtlClash_SequenceActive(0)) {
+            /* Charging player has just released Triangle. The opposite
+               panel still has its own row, until its first prompt. */
+            s32 id=1,mode=0;
+            HudPrompt_Reset();
+            HudPrompt_SetCommand(0,1,&id,&mode,-1);
+            HudPrompt_AcceptCommand(0);
+            HudPrompt_SetCommand(1,1,&id,&mode,-1);
+            Port_TagTestCheck(gHudPrompt->cmd.state[0]==5,78);
+            HudPrompt_SetSequence(0,2);
+            Port_TagTestCheck(gHudPrompt->cmd.state[0]<0 && gHudPrompt->cmd.on[1],79);
+            HudPrompt_SetSequence(1,1);
+            Port_TagTestCheck(gHudPrompt->btnState[0]==6 && gHudPrompt->btnState[1]==6,80);
+            HudPrompt_SetSequence(0,3);
+            Port_TagTestCheck(gHudPrompt->btn.value[0]==3 && gHudPrompt->btn.value[1]==1,81);
+            HudPrompt_Reset();
+        }
         Port_TagTestCheck(BtlClash_State(1)==0 && BtlClash_State(2)==0,59);
     }
     if(tick>740 && tick<850) BtlChar_Get(0)->clashCountA=50;

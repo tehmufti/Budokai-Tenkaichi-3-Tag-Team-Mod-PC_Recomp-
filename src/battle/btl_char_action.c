@@ -1191,7 +1191,7 @@ void BtlAct_Update(BtlActChr *chr) {
         if(pending>=0) BtlAct_Request(chr,pending);
     }
     {
-        /* A timed fusion ten seconds overdue (tag_fusion.c). */
+        /* An expired fusion whose first power-down request was lost. */
         extern s32 TagFusion_PendingAction(s32);
         s32 pending=TagFusion_PendingAction(chr->player);
         if(pending>=0) BtlAct_Request(chr,pending);

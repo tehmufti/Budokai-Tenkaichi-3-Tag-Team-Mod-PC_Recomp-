@@ -980,6 +980,7 @@ static void frame_end(void) {
             glEnable(GL_SCISSOR_TEST);
             haveScissor = 0;
         }
+        if (d->vu == 1 && gsDrawCount > 6000 && GsDraw_OutsideView(d)) continue;
         set_pipe(d->pipeline);
         glBindVertexArray(d->vu ? sVaoVu : sVaoGs);
         if (d->vu) { set_uniform_u(&gsVuUni[d->uniform]); }

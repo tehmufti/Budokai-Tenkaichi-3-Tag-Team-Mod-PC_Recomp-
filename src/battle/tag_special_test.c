@@ -24,9 +24,10 @@ static void melee_contact_test(s32 tick,s32 kind) {
     BtlMgrChr *a=BtlChar_Get(0);s32 i;
     if(tick==30) {
         Port_TagOptionSet(TAG_OPT_MELEE_CONTACT,kind!=17);
+        Port_TagOptionSet(TAG_OPT_FRIENDLY_FIRE,kind==32);
         for(i=0;i<4;i++) {
             BtlMgrChr *c=BtlChar_Get(i);StgGroundHit floor;
-            Vec4 p={0,0,i==0?0:i==2?-10:i==1&&kind!=18?250:12,1},r={0,i?3.14159265f:0,0,0};
+            Vec4 p={0,0,i==0?0:i==2?(kind==32?12:-10):i==1&&kind!=18?250:kind==32?-250:12,1},r={0,i?3.14159265f:0,0,0};
             p.y=BtlStage_GetTop()+1;BtlStage_ProbeGround(-1,&p,&floor);p.y=floor.y;
             BtlAct_ClearQueue(c);BtlAct_Request(c,0xB);
             BtlChar_Place(c,&p,&r,BtlStage_FindZoneNear(-1,&p));
@@ -40,14 +41,22 @@ static void melee_contact_test(s32 tick,s32 kind) {
     if(tick==37) {
         Port_TagTestCheck(BtlAtk_GetId(a)>=0,690);
         for(i=0;i<4;i++)TagContact_Clear(i);
-        TagContact_Record(0,2);TagContact_Record(0,3);
+        TagContact_Record(0,2);if(kind!=32)TagContact_Record(0,3);
         if(kind==18)TagContact_Record(0,1);
         Port_TagSpecialTrace(tick,BtlAtk_GetId(a),BtlChar_TestFlag(a,0x60),TagTeam_CanContact(0,3),Port_TagOption(TAG_OPT_MELEE_CONTACT));
         BtlColl_Update();
         Port_TagSpecialTrace(tick,BtlChar_Get(3)->action,BtlChar_TestFlag(BtlChar_Get(3),0x42),BtlMember_GetActiveGauge(BtlChar_Get(3))->health,*(s32 *)((u8 *)a+0xF40));
-        Port_TagTestCheck((BtlMember_GetActiveGauge(BtlChar_Get(3))->health<100000)==(kind!=17),691);
+        Port_TagTestCheck((BtlMember_GetActiveGauge(BtlChar_Get(3))->health<100000)==(kind!=17 && kind!=32),691);
         Port_TagTestCheck((BtlMember_GetActiveGauge(BtlChar_Get(1))->health<100000)==(kind==18),692);
-        Port_TagTestCheck(BtlMember_GetActiveGauge(BtlChar_Get(2))->health==100000,693);
+        if (kind==32) Port_TagSpecialTrace(tick,Port_TagOption(TAG_OPT_FRIENDLY_FIRE),TagTeam_CanContact(0,2),BtlMember_GetActiveGauge(BtlChar_Get(2))->health,TagTeam_Target(0));
+        Port_TagTestCheck((BtlMember_GetActiveGauge(BtlChar_Get(2))->health<100000)==(kind==32),693);
+        if (kind==32) {
+            /* Off-target damage must not leak to the camera or queued follow-up. */
+            Port_TagTestCheck(*(s32 *)((u8 *)a+0xF40)==-1,696);
+            Port_TagTestCheck(TagTeam_CameraActor(0)==0 && TagTeam_HudTarget(0)==1,697);
+            TagTeam_GrabContact(0,2);
+            Port_TagTestCheck(TagTeam_Target(0)==1 && TagTeam_IsEnemy(2,TagTeam_Target(2)),698);
+        }
         Port_TagTestCheck(TagTeam_Target(0)==1,694);
         Port_TagTestCheck(1,99);
     }
@@ -178,18 +187,18 @@ static void hit_skill_test(s32 tick, s32 kind) {
 }
 
 void TagSpecial_TestTick(s32 tick) {
-    static s32 startup,paused,damage,settled,targetPaused,checkedTimers;
+    static s32 startup,paused,damage,settled,targetPaused,checkedTimers,bindFrames;
     s32 i,kind=Port_TagCinemaTest(),shared=kind==6||kind==7;
     BtlMgrChr *a=BtlChar_Get(0);
     if (kind >= 28 && kind <= 31) { hit_skill_test(tick, kind); return; }
     if(kind>=19 && kind<=27){pause_regression(tick,kind);return;}
-    if(kind>=16 && kind<=18){melee_contact_test(tick,kind);return;}
+    if((kind>=16 && kind<=18) || kind==32){melee_contact_test(tick,kind);return;}
     if(tick==30) {
         Port_TagOptionSet(TAG_OPT_LOCAL_CINEMATICS,1);
         Port_TagOptionSet(TAG_OPT_SHARED_SPECIAL,kind==6);
         Port_TagOptionSet(TAG_OPT_SHARED_RUSH,0);
-        Port_TagOptionSet(TAG_OPT_SHARED_ULTIMATE,1);
-        Port_TagOptionSet(TAG_OPT_CINEMATIC_PAUSE,kind==14?1:kind==15||shared?2:0);
+        Port_TagOptionSet(TAG_OPT_SHARED_ULTIMATE,kind!=33);
+        Port_TagOptionSet(TAG_OPT_CINEMATIC_PAUSE,kind==14 || kind==33?1:kind==15||shared?2:0);
         for(i=0;i<4;i++) {
             BtlMgrChr *c=BtlChar_Get(i);
             Vec4 p={i==1?300.0f:i==2?-300.0f:0,-100,i==3?75.0f:0,1};
@@ -233,6 +242,13 @@ void TagSpecial_TestTick(s32 tick) {
                 g->thr.unk18,g->thr.unk20,g->thr.unk1C,g->thr.unk48,g->thr.unk4C,g->thr.atkSide,g->thr.defSide};
             *(f32 *)&v[1]=BtlAnim_GetFrame(c);Port_TagMotionTrace(tick,i,(u32)v);
         }
+        if (kind==33 && (u32)(BtlChar_Get(3)->action-0x133)<3) {
+            ++bindFrames;
+            Port_TagTestCheck(TagTeam_Paired(3) && TagTeam_Paired(0),699);
+            Port_TagTestCheck(TagTeam_Target(0)==3 && TagTeam_Target(3)==0,700);
+            Port_TagTestCheck(!TagTeam_CanContact(2,3) && !TagTeam_CanContact(1,0),701);
+            Port_TagTestCheck(TagTeam_CanContact(0,3) && TagTeam_CanContact(2,1),702);
+        }
         if(flags) startup++;
         /* Actor 2 is neither the attacker nor its victim. Native per-hit
            reactions on the actual target must remain intact. */
@@ -274,6 +290,11 @@ void TagSpecial_TestTick(s32 tick) {
         else settled=0;
         if(settled==40) {
             if (kind == 4) Port_TagTestCheck(checkedTimers, 690);
+            if (kind == 33) {
+                Port_TagTestCheck(bindFrames>=4,703);
+                Port_TagTestCheck(!TagTeam_Paired(0) && !TagTeam_Paired(3),704);
+                Port_TagTestCheck(TagTeam_CanContact(2,3) && TagTeam_CanContact(1,0),705);
+            }
             Port_TagTestCheck(startup>0,674);
             Port_TagTestCheck(damage,675);
             if(shared) Port_TagTestCheck(paused>0,676);

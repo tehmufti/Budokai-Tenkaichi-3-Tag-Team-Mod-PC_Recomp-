@@ -21,10 +21,9 @@ extern int gsScale;
 #define MAX_TARGETS 24
 #define MAX_VU_VERTS (1 << 19)
 #define MAX_VU_IDX (1 << 20)
-/* Four views can submit all four fighters plus scenery in each view. The old
- * 8192 limit silently truncated the bottom views midway through their models.
- * Keep indices within the interpolation path's signed 16-bit range. */
-#define MAX_VU_UNIFORMS 32768
+/* Ten fighters plus scenery in four views. 0xffff terminates the
+ * interpolation hash chains, so no valid block may have that index. */
+#define MAX_VU_UNIFORMS 49152
 #define MAX_TEX 8192
 #define TEX_BUCKETS 32768 /* a power of two, four times MAX_TEX */
 #define MAX_CLUTS 64
@@ -162,6 +161,7 @@ extern GsBackend sGlBackend;     /* gs_gl.c */
 /* gs_draw.c: the shared target table's entry for a frame-buffer address (create: one is made if absent,
    with the back end's attachments through GsBackend.targetEnsure). */
 int GsDraw_TargetGet(uint32_t fbp, int create);
+int GsDraw_OutsideView(const GsDraw *d);
 int GsDraw_DateRegion(uint32_t k, int *x, int *y, int *w, int *h); /* what the snapshot at draw k has to cover (0: nothing) */
 
 void GsGpu_TitlePoll(void); /* gs_draw.c */

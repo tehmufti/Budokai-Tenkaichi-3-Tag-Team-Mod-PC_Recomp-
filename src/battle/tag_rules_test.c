@@ -313,6 +313,10 @@ static void friendly_fire(s32 mode) {
         gauge(0)->ki = gauge(0)->kiMax;
         hpBefore = victim->health;
     }
+    if (tick==200) {
+        Port_TagTestCheck(TagTeam_Target(0)==1 && TagTeam_HudTarget(0)==1, 5040+mode);
+        Port_TagTestCheck(TagTeam_CameraActor(0)==0 && !TagTeam_Paired(0), 5050+mode);
+    }
     if (tick == 231) TagTeam_SetCpuTarget(1, 2); /* (once: setting it every frame keeps resetting the AI's plan) */
     if (tick == 400) { mark(42, 0); allyFree = 0; }
     if (tick > 30 && tick < 200 && tick % 12 == 1) { tap(0, PAD_TRIANGLE, 3); gauge(0)->ki = gauge(0)->kiMax; }

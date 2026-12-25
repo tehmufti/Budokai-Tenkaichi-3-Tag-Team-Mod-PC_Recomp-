@@ -1,6 +1,8 @@
 /* Drive native technique animations and a concurrent native transformation. */
 #include "common.h"
 #include "battle/tag_team.h"
+#include "battle/battle_setup.h"
+#include "battle/battle_work.h"
 #include "battle/tag_options.h"
 #include "battle/btl_char_mgr.h"
 #include "battle/btl_char_move.h"
@@ -19,11 +21,113 @@ extern s32 BtlStage_FindZoneNear(s32,Vec4 *),BtlCharApi_HasCamPriority(s32),BtlC
 extern s32 BtlCharApi_IsInRushSequence(s32);
 extern s32 BtlCharApi_HasAuthoredCamera(s32);
 static void transition_test(s32 tick,s32 kind);
+
+/* Exercise the real resource queue with all ten requests issued on one
+   update, or a successful Body Change followed by another attack. */
+static void change_test(s32 tick, s32 kind) {
+    extern s32 BattleSide_GetChara(s32), BtlChange_GetPlayer(void);
+    extern void Port_TagTestNote(s32,s32,s32,s32,s32);
+    static s32 seen, resumed, settled, swapped, fired, restarted, destruction;
+    s32 i, n = TagTeam_Count(), actor = (kind & 1) ? 2 : 0;
+    s32 target = actor == 2 ? 1 : 3;
+    BtlMgrChr *a = BtlChar_Get(actor);
+    if (tick == 30) {
+        Port_TagOptionSet(TAG_OPT_LOCAL_CINEMATICS,1);
+        Port_TagOptionSet(TAG_OPT_SHARED_TRANSFORM,0);
+        Port_TagOptionSet(TAG_OPT_SHARED_ULTIMATE,0);
+        Port_TagOptionSet(TAG_OPT_CINEMATIC_PAUSE,1);
+        for (i = 0; i < n; i++) {
+            BtlMgrChr *c=BtlChar_Get(i);
+            BtlMgrGauge *g=BtlMember_GetActiveGauge(c);
+            Vec4 p={i==actor || i==target ? 0 : 240 + i*30, 50, i==target ? 75 : 0, 1};
+            Vec4 r={0,i==target ? 3.14159265f : 0,0,0};
+            BtlAct_ClearQueue(c); BtlAct_Request(c,0xB);
+            BtlChar_Place(c,&p,&r,BtlStage_FindZoneNear(-1,&p));
+            c->freeze=c->freezeNext=c->freezeDelay=0;
+            g->health=g->healthMax=100000;
+            g->ki=g->kiMax; g->blast=g->blastMax;
+        }
+        for(i=0;i<n && TagTeam_Target(actor)!=target;i++)TagTeam_CycleTarget(actor);
+        Port_TagTestCheck(TagTeam_Target(actor)==target,2510);
+    }
+    if (kind == 46) {
+        if (restarted) {
+            if (tick >= restarted + 30) {
+                Port_TagTestCheck(Battle_GetStage()==Battle_GetStartStage(),2570);
+                Port_TagTestCheck(BtlJob_GetFreeCount()==BTL_JOB_COUNT,2571);
+                for (i=0;i<n;i++) {
+                    Port_TagTestCheck(!BattleSide_IsFormChanged(i),2580+i);
+                    Port_TagTestCheck(BtlMember_GetActive(BtlChar_Get(i))->chara==3,2590+i);
+                }
+                Port_TagTestCheck(1,99);
+            }
+            return;
+        }
+        if (tick==40) {
+            for (i=0;i<n;i++) {
+                BtlMgrChr *c=BtlChar_Get(i);
+                Port_TagTestCheck(BtlAct_CanTransform((BtlActJChr *)c,0,1,1),2520+i);
+                Port_TagTestCheck(BtlAct_QueueTransform((BtlActJChr *)c,0),2530+i);
+                BtlAct_Request(c,BtlAct_GetQueued(c));
+            }
+        }
+        if (tick > 40) {
+            for (i=0;i<n;i++) {
+                BtlMgrChr *c=BtlChar_Get(i);
+                if(BtlMember_GetActive(c)->chara != 3 && !BtlCharApi_IsChanging(c->objId))
+                    seen |= 1<<i;
+            }
+            if(tick%120==0)Port_TagTestNote(2540,tick,n,seen,BtlChange_GetPlayer());
+            if (seen == (1<<n)-1 && BtlChange_GetPlayer()<0) {
+                /* CPUs can already start another move. Check that each
+                   fighter resumes, allowing them to do so on different ticks. */
+                for (i=0;i<n;i++)
+                    if (!TagTeam_CinematicPaused(i)) resumed |= 1<<i;
+                if (++settled >= 60 && resumed == seen) {
+                    /* Restore the stage and all ten models in one Fight Again.
+                       The shared job queue used to drop its fourth request. */
+                    if (!destruction) {
+                        extern void BtlScene_RequestStageChange(void);
+                        destruction = tick;
+                        BtlScene_RequestStageChange();
+                    } else if (Battle_GetStage()!=Battle_GetStartStage() &&
+                               !(Battle_GetWork()->flags&BATTLE_FLAG_LOADING) &&
+                               BtlJob_GetFreeCount()==BTL_JOB_COUNT) {
+                        Port_TagTestNote(2560,tick,n,seen,Battle_GetStage());
+                        restarted=tick;
+                        Battle_GetWork()->flags |= BATTLE_FLAG_RESTART;
+                    }
+                }
+            }
+        }
+    } else {
+        /* Body Change selects one of six outcomes by the frame counter. */
+        if(tick==40+(kind-34)/2)BtlAct_Request(a,BtlAct_GetTechniqueAction((BtlActJChr *)a,4));
+        if(tick>40 && BtlCharApi_IsInRushSequence(a->objId))seen++;
+        if(seen && BattleSide_GetChara(actor)!=86 && !swapped) {
+            swapped=tick;
+            Port_TagTestNote(2511,tick,actor,target,BattleSide_GetChara(actor));
+        }
+        if(swapped && tick>swapped+40 && a->action<0x100 && !fired && BtlChange_GetPlayer()<0) {
+            BtlMgrGauge *g=BtlMember_GetActiveGauge(a);
+            g->ki=g->kiMax; g->blast=g->blastMax;
+            BtlAct_Request(a,BtlAct_GetTechniqueAction((BtlActJChr *)a,2));
+            fired=tick;
+        }
+        if(fired && tick>fired+200 && a->action<0x100 && BtlChange_GetPlayer()<0) {
+            Port_TagTestCheck(seen>10 && BtlMember_GetActiveGauge(BtlChar_Get(target))->health<100000,2512);
+            for(i=0;i<n;i++)Port_TagTestCheck(!TagTeam_CinematicPaused(i),2550+i);
+            Port_TagTestCheck(1,99);
+        }
+    }
+    if(tick==1600) Port_TagTestCheck(0,2513);
+}
 void TagCinema_MatrixTick(s32 tick) {
     extern void TagSpecial_TestTick(s32);
     static s32 camera,paired,transformed,settled,hp,queued;
     s32 i,kind=Port_TagCinemaTest();
     BtlMgrChr *a=BtlChar_Get(0),*b=BtlChar_Get(3),*t=BtlChar_Get(2);
+    if(kind>=34 && kind<=46) {change_test(tick,kind);return;}
     if(kind==10||kind==11||kind==13) {transition_test(tick,kind);return;}
     if(kind==12)kind=2;
     if(kind>=4) {TagSpecial_TestTick(tick);return;}
@@ -196,7 +300,7 @@ static void transition_test(s32 tick,s32 kind) {
                 Port_TagClashTrace(tick,0,TagTeam_Target(0),BtlMember_GetActiveGauge(BtlChar_Get(3))->health,a->action);
             if(settled==30) {
                 Port_TagTestCheck(Battle_GetStage()!=original&&loadFrames>150&&viewFrames>100,723);
-                Port_TagTestCheck(!BtlScene_IsSingleView(),724);
+                Port_TagTestCheck(!!BtlScene_IsSingleView()==(TagTeam_ViewCount()==1),724);
                 Port_TagTestCheck(1,99);
             }
         }

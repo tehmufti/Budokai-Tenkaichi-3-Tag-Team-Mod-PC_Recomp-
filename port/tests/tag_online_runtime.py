@@ -51,6 +51,8 @@ p.add_argument('--expect', action='append', default=[], metavar='CLIENT:TEXT', h
 p.add_argument('--reject', action='append', default=[], metavar='CLIENT:TEXT', help='This text must not appear in that client log')
 p.add_argument('--input-spread', action='store_true', help='With --input: every player changes its input on its own blanks')
 p.add_argument('--slow', action='append', default=[], metavar='CLIENT:MS', help='Every blank of this client takes this long more')
+p.add_argument('--slow-read', action='append', default=[], metavar='CLIENT:MS',
+               help='Delay only this client’s file reads, e.g. --party --party-mode 3 --rounds 1 --case 9 --slow-read guest:3')
 p.add_argument('--hitch', action='append', default=[], metavar='CLIENT:BLANK:MS', help='This client stands still once, at this match blank, for this long')
 p.add_argument('--net-balance', choices=['0','1'], help='Clock balance off or on, on every client')
 p.add_argument('--net-input-delay', help='Input delay in blanks chosen by the host (2 to 5); auto leaves the choice to the measured pings')
@@ -197,6 +199,8 @@ if a.case in (14,15,16):
 
 def spawn(name):
     e=env.copy();e['BT3_SAVES']=str(out/('saves-'+name));e['BT3_SETTINGS']=str(settings_file(name))
+    for item in a.slow_read:
+        if item.split(':')[0]==name:e['BT3_TEST_SLOW_READ']=str(int(item.split(':')[1]))
     for item in a.slow:
         if item.split(':')[0]==name:e['BT3_TAG_TEST_SLOW_MS']=item.split(':')[1]
     for item in a.hitch:

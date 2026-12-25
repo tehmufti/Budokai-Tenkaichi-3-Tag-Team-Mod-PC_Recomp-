@@ -152,6 +152,7 @@ s32 BtlColl_StartThrow(BtlCollChr *atk, BtlCollChr *def, s32 slot, u32 techFlags
     s32 back;
     f32 yaw;
 
+    if (TagTeam_Active() && !TagTeam_IsEnemy(atk->side,def->side)) return 0;
     { extern s32 TagAttack_RushContact(void *, void *, s32);   /* a tag attack's dash caught somebody */
       if (TagAttack_RushContact(atk, def, slot)) return 0; }
     if (!TagTeam_CanContact(atk->side, def->side)) return 0;
@@ -944,7 +945,8 @@ s32 BtlColl_StartRushCatch(BtlCollChr *chr, BtlCollChr *atk, BtlCollHit *hit, s3
     u32 tf;
     s32 alt;
 
-    if (!TagTeam_CanContact(atk->side, chr->side)) return 0;
+    if (!TagTeam_CanContact(atk->side, chr->side) ||
+        (TagTeam_Active() && !TagTeam_IsEnemy(atk->side,chr->side))) return 0;
     if (atk->react.id >= 3) {
         return 0;
     }
@@ -1084,6 +1086,10 @@ s32 BtlColl_HitByRush(BtlCollChr *chr, BtlCollHit *hit) {
     if (react == 1) {
         return 0;
     }
+    /* Friendly fire can intercept a blast, but must never start one
+       half of an enemy-only cinematic or steer it away from the lock. */
+    if (TagTeam_Active() && !TagTeam_IsEnemy(atk->side,chr->side) &&
+        (react == 0x1D || react == 0x1E || react == BTL_REACT_CAUGHT)) react = 0xF;
     if (react == BTL_REACT_NOFLINCH) {
         BtlColl_ApplyRushNoFlinch(chr, atk, hit, yaw, front);
     } else if (react == 0x1D || react == 0x1E) {

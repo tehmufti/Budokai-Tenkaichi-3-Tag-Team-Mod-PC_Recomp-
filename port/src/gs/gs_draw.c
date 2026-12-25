@@ -153,6 +153,8 @@ typedef struct Tex {
     int battleText; /* the source texture has Battle font artwork, even with Original selected */
     uint32_t ow, oh, rw, rh; /* then: the original's size and the replacement's */
     uint32_t amax;           /* and the largest alpha byte of the original */
+    int pack;                /* a texture pack's replacement still being read (gs_texpack.c), or -1 */
+    uint32_t packAlpha;      /* and the amax it will have */
 } Tex;
 static Tex sTex[MAX_TEX];
 static uint16_t sTexBucket[TEX_BUCKETS]; /* index + 1 of a cache entry, 0 = empty (open addressing) */
@@ -379,6 +381,96 @@ static GsTex tbo_texture(uint32_t id) {
     return tex;
 }
 
+/* How much of a texture pack's pictures a frame takes in (BT3_PACK_FRAME_MB, 4 MB; 0: no limit). Each one in is
+   copied in the frame (pack_texture) and again into the upload at its end, and the driver then takes it over: with a
+   large pack (18 597 DXT5 pictures, mostly 512 x 512 and 1024 x 1024 with their smaller copies) a fight's new
+   effects brought 26 to 34 MB into one frame, 13 to 23 ms of uploading and as long again handing the frame over.
+   Past the budget a texture keeps the original for a frame or two more and its replacement comes in a following
+   frame, the way one whose file is still being read does (pack_arrived). At least one a frame comes in. */
+static int pack_budget_take(const TexPackImage *pack) {
+    static unsigned frame = ~0u;
+    static uint64_t used, budget = ~0ull;
+    uint64_t bytes = 0;
+    int level;
+
+    if (budget == ~0ull) {
+        const char *e = getenv("BT3_PACK_FRAME_MB");
+        budget = (uint64_t)(e != NULL ? atoi(e) : 4) * 1024 * 1024;
+    }
+    if (frame != gGsFrame) {
+        frame = gGsFrame;
+        used = 0;
+    }
+    for (level = 0; level < pack->levels; level++) {
+        bytes += pack->bytes[level];
+    }
+    if (budget != 0 && used != 0 && used + bytes > budget) {
+        return 0;
+    }
+    used += bytes;
+    return 1;
+}
+
+/* Frame budget and late swaps adapted from Tenkaichi3Decomp 4d11e2b.
+   Stage every level before handing ownership to the backend so that a
+   failed allocation cannot leave a partial upload in the queue. */
+static GsTex pack_texture(const TexPackImage *pack) {
+    GsTex tex;
+    void *levels[TEXPACK_MAX_LEVELS];
+    int level;
+    for (level = 0; level < pack->levels; level++) {
+        levels[level] = malloc(pack->bytes[level]);
+        if (!levels[level]) goto cancel;
+        memcpy(levels[level], pack->data[level], pack->bytes[level]);
+    }
+    tex = sBackend->texCreate(pack->w, pack->h, pack->format & 3, pack->levels);
+    if (!tex) goto cancel;
+    for (level = 0; level < pack->levels; level++) {
+        uint32_t lw = pack->w >> level ? pack->w >> level : 1, lh = pack->h >> level ? pack->h >> level : 1;
+        sBackend->texUpload(tex, level, lw, lh, pack->format & 3, levels[level], pack->bytes[level]);
+    }
+    return tex;
+cancel:
+    while (level) free(levels[--level]);
+    return 0;
+}
+
+/* A texture made from the original while its replacement was still being read: once the file is in, it is made
+   again from that, at its first use in a frame. The one it replaces may still be in the lists of the frames before
+   (Smooth motion draws the last one again while the game makes the next): it is released a few frames later. */
+static void pack_arrived(Tex *c) {
+    static struct { GsTex tex; unsigned frame; } old[256];
+    static unsigned oldHead, oldTail;
+    TexPackImage pack;
+    GsTex tex;
+    int got;
+
+    while (oldTail != oldHead && old[oldTail & 255].frame + 4 <= gGsFrame) {
+        sBackend->texDestroy(old[oldTail++ & 255].tex);
+    }
+    got = TexPack_Get(c->pack, &pack);
+    if (got < 0 || !sTexPackOn) {
+        c->pack = -1;
+        return;
+    }
+    if (got == 0 || oldHead - oldTail == 256 || sBackend->texSlotsLeft() < pack.levels || !pack_budget_take(&pack)) {
+        return; /* (not yet: asked again at the next frame's first use) */
+    }
+    tex = pack_texture(&pack);
+    if (tex == 0) {
+        return;
+    }
+    old[oldHead & 255].tex = c->tex;
+    old[oldHead++ & 255].frame = gGsFrame;
+    c->tex = tex;
+    c->replaced = 1;
+    c->rw = pack.w;
+    c->rh = pack.h;
+    c->amax = c->packAlpha;
+    c->pack = -1;
+    gGpuTexReplaced++;
+}
+
 /* GS memory -> an RGBA texture for the current TEX0 (alpha as stored: 0x80 is opaque). The back end makes
    the texture and takes the decoded pixels (freed after it has uploaded them). */
 static GsTex texture_get(int ctx) {
@@ -390,7 +482,7 @@ static GsTex texture_get(int ctx) {
     uint64_t tex_t0;
     TexPackImage pack;
     uint32_t packMaxAlpha = 255, rw = tw, rh = th;
-    int packFormat = GS_TEXFMT_RGBA8, replaced = 0, menuText = 0, sharedText = 0, battleText = 0;
+    int replaced = 0, menuText = 0, sharedText = 0, battleText = 0, packWait = -1;
 
     if (tw > 1024) { tw = 1024; }
     if (th > 1024) { th = 1024; }
@@ -411,6 +503,9 @@ static GsTex texture_get(int ctx) {
         gen ^= 0x5BD1E995u; /* with the pack and without it are different textures: switching it takes effect at once */
     }
     if (sLast != NULL && sLast->tex0 == t0 && sLast->texa == texa && sLast->gen == gen) {
+        if (sLast->pack >= 0 && sLast->last != gGsFrame) {
+            pack_arrived(sLast);
+        }
         sLast->last = gGsFrame;
         return sLast->tex; /* the common case: the same texture as the previous primitive */
     }
@@ -419,6 +514,9 @@ static GsTex texture_get(int ctx) {
         while (sTexBucket[h] != 0) {
             Tex *c = &sTex[sTexBucket[h] - 1];
             if (c->tex0 == t0 && c->texa == texa && c->gen == gen) {
+                if (c->pack >= 0 && c->last != gGsFrame) {
+                    pack_arrived(c);
+                }
                 c->last = gGsFrame;
                 sLast = c;
                 return c->tex;
@@ -459,37 +557,42 @@ static GsTex texture_get(int ctx) {
     tex_t0 = gpu_now();
     /* a texture pack's replacement for this texture, if there is one (gs_texpack.c) */
     if (sTexPackOn && TexPack_Count() != 0) {
-        const char *path = TexPack_Lookup(tbp, tbw, psm, tw, th, (uint32_t)((t0 >> 34) & 1), cbp, cpsm, &packMaxAlpha);
-        if (path != NULL && TexPack_Load(path, &pack)) {
-            packFormat = pack.format & 3;
-            if (sBackend->texSlotsLeft() >= pack.levels) {
-                replaced = 1;
-                gGpuTexReplaced++;
-                rw = pack.w;
-                rh = pack.h;
-            } else {
-                TexPack_Free(&pack);
-            }
+        int id = TexPack_Lookup(tbp, tbw, psm, tw, th, (uint32_t)((t0 >> 34) & 1), cbp, cpsm, &packMaxAlpha);
+        int got = id >= 0 ? TexPack_Get(id, &pack) : -1;
+        if (got > 0 && sBackend->texSlotsLeft() >= pack.levels && pack_budget_take(&pack)) {
+            replaced = 1;
+            gGpuTexReplaced++;
+            rw = pack.w;
+            rh = pack.h;
+        } else if (got >= 0) {
+            packWait = id; /* still being read, or this frame's share of the pack is taken: the original until it comes
+                              in (pack_arrived) */
         }
     }
     /* A texture pack still uses the game's source pixels to identify Battle text for widescreen geometry. */
     px = !replaced || MenuText_MayHaveBattleTexture((int)tw, (int)th, bits <= 8) ?
          malloc((size_t)tw * th * 4) : NULL;
     if (!replaced && px == NULL) { return gsWhite; }
-    for (y = 0; px != NULL && y < th; y++) {
-        for (x = 0; x < tw; x++) {
-            uint32_t c = Gs_VramRead(tbp, tbw, psm, x, y), a;
-            if (bits > 8) {
-                c = Gs_Expand(c, psm);
-            } else if (bits == 8) {
-                c = (c & 0xE7) | ((c & 8) << 1) | ((c & 0x10) >> 1);
-                c = Gs_Expand(Gs_VramRead(cbp, 1, cpsm, c & 15, c >> 4), cpsm);
-            } else {
-                c = Gs_Expand(Gs_VramRead(cbp, 1, cpsm, c & 7, c >> 3), cpsm);
+    {   /* Palette cache adapted from Tenkaichi3Decomp e2e4008. Colours read and expanded once, by the index as stored (8-bit: the GS's order of the 256 entries
+           undone), instead of again for every pixel: most of a fight's effects are 4- and 8-bit */
+        uint32_t lut[256];
+        if (px != NULL && bits <= 8) {
+            for (i = 0; i < (bits == 8 ? 256u : 16u); i++) {
+                if (bits == 8) {
+                    uint32_t n = (i & 0xE7) | ((i & 8) << 1) | ((i & 0x10) >> 1);
+                    lut[i] = Gs_Expand(Gs_VramRead(cbp, 1, cpsm, n & 15, n >> 4), cpsm);
+                } else {
+                    lut[i] = Gs_Expand(Gs_VramRead(cbp, 1, cpsm, i & 7, i >> 3), cpsm);
+                }
             }
-            (void)a; /* alpha is kept as the GS has it (0x80 = opaque, up to 0xFF): the shader rescales it. Values
-                        above 0x80 matter: the see-through pass gives palettes alpha 0xF9 to write an id */
-            px[y * tw + x] = c;
+        }
+        for (y = 0; px != NULL && y < th; y++) {
+            for (x = 0; x < tw; x++) {
+                uint32_t c = Gs_VramRead(tbp, tbw, psm, x, y);
+                /* (alpha is kept as the GS has it, 0x80 = opaque, up to 0xFF: the shader rescales it. Values above 0x80
+                   matter: the see-through pass gives palettes alpha 0xF9 to write an id) */
+                px[y * tw + x] = bits > 8 ? Gs_Expand(c, psm) : lut[bits == 8 ? c & 0xFF : c & 0xF];
+            }
         }
     }
     if (px != NULL && !replaced && bits <= 8) {
@@ -522,24 +625,12 @@ static GsTex texture_get(int ctx) {
     }
     gGpuTexNs += gpu_now() - tex_t0;
     t = &sTex[gsTexCount];
-    t->tex = replaced ? sBackend->texCreate(rw, rh, packFormat, pack.levels) : sBackend->texCreate(rw, rh, GS_TEXFMT_RGBA8, 1);
+    t->tex = replaced ? pack_texture(&pack) : sBackend->texCreate(rw, rh, GS_TEXFMT_RGBA8, 1);
     if (t->tex == 0) {
         free(px);
-        if (replaced) {
-            TexPack_Free(&pack);
-        }
         return gsWhite;
     }
-    if (replaced) {
-        int level;
-        for (level = 0; level < pack.levels; level++) {
-            uint32_t lw = pack.w >> level ? pack.w >> level : 1, lh = pack.h >> level ? pack.h >> level : 1;
-            void *buf = malloc(pack.bytes[level]);
-            memcpy(buf, pack.data[level], pack.bytes[level]);
-            sBackend->texUpload(t->tex, level, lw, lh, packFormat, buf, pack.bytes[level]);
-        }
-        TexPack_Free(&pack);
-    } else {
+    if (!replaced) {
         if (getenv("BT3_TEX_DUMP") != NULL) { /* every texture as it is decoded, raw RGBA with a small header (looking at the game's art) */
             static unsigned n;
             char name[600];
@@ -575,6 +666,8 @@ static GsTex texture_get(int ctx) {
     t->rw = rw;
     t->rh = rh;
     t->amax = replaced ? packMaxAlpha : 255u;
+    t->pack = packWait;
+    t->packAlpha = packMaxAlpha;
     return t->tex;
 }
 
@@ -1511,6 +1604,49 @@ void GsGpu_DrawVu4(int ctx, const float *vertices, uint32_t count, const float *
     gsDraws[gsDrawCount++] = d;
 }
 
+/* A split-screen 5v5 can submit tens of thousands of small mesh strips per
+   frame. Test the actual skinned vertices against this view, after any frame
+   interpolation. Only reject complete strips outside one common clip plane.
+   Keep shadows, debris, near-plane crossings and ambiguous edges on the GPU. */
+typedef float DrawVec4 __attribute__((vector_size(16)));
+
+static inline DrawVec4 mesh_point(const float m[16], float x, float y, float z) {
+    DrawVec4 col[4];
+    memcpy(col, m, sizeof(col));
+    return col[0] * x + col[1] * y + col[2] * z + col[3];
+}
+
+int GsDraw_OutsideView(const GsDraw *d) {
+    const Vu0Uniform *u = &gsVuUni[d->uniform];
+    const float *a = u->pivotA, *b = u->pivotB;
+    unsigned planes = 15;
+    uint32_t i, end;
+    if ((u->misc[3] != 0 && u->misc[3] != 1 && u->misc[3] != 5) || !d->count) {
+        return 0;
+    }
+    /* All non-debris strips have ascending, contiguous vertex ranges, even
+       when a run of strips sharing a material has been batched together. */
+    i = gsVuIdx[d->first];
+    end = gsVuIdx[d->first + d->count - 1];
+    if (end < i || end >= gsVuVertCount) return 0;
+    const float left = u->misc[0] + d->scissor[0] / (float)SCALE - 2.0f;
+    const float top = u->misc[1] + d->scissor[1] / (float)SCALE - 2.0f;
+    const float right = left + d->scissor[2] / (float)SCALE + 4.0f;
+    const float bottom = top + d->scissor[3] / (float)SCALE + 4.0f;
+    for (; i <= end; ++i) {
+        const float *v = &gsVuVerts[i * 12];
+        DrawVec4 pa = mesh_point(u->boneA, v[0] - a[0], v[1] - a[1], v[2] - a[2]);
+        DrawVec4 pb = mesh_point(u->boneB, v[0] - b[0], v[1] - b[1], v[2] - b[2]);
+        DrawVec4 p = pb * (1.0f - v[3]) + pa * v[3];
+        DrawVec4 s = mesh_point(u->screen, p[0], p[1], p[2]);
+        if (!(s[3] > 0.01f)) return 0;
+        planes &= (s[0] < left * s[3]) | ((s[0] > right * s[3]) << 1) |
+                  ((s[1] < top * s[3]) << 2) | ((s[1] > bottom * s[3]) << 3);
+        if (!planes) return 0;
+    }
+    return 1;
+}
+
 /* Vertex program 0 as a shader: one strip of the fighters' models (see shaders/vu0.vert and gs_vu1.c). The strip
    becomes a triangle list of the program's own 48-byte vertices; the constants go into a uniform block. */
 void GsGpu_DrawVu0(int layer, int ctx, const float *vertices, uint32_t count, const float *consts) {
@@ -1556,6 +1692,24 @@ void GsGpu_DrawVu0(int layer, int ctx, const float *vertices, uint32_t count, co
     u.misc[3] = (float)layer;
     u.light2[0] = consts[41]; u.light2[1] = consts[45]; u.light2[2] = consts[49]; u.light2[3] = consts[53];
     d.vu = 1;
+    last = gsDrawCount ? &gsDraws[gsDrawCount - 1] : NULL;
+    /* The second pass (toon or environment) uses the previous strip again.
+       Keep its material and order, but avoid recording and uploading the
+       same vertices and indices twice. Never reuse a partial strip. */
+    if ((layer == 1 || layer == 5) && last && !last->native && last->vu == 1 &&
+        gsVuUni[last->uniform].misc[3] == 0 && last->count == (count - 2) * 3 &&
+        last->first + last->count == gsVuIdxCount && gsVuVertCount >= count &&
+        gsVuIdx[last->first] == gsVuVertCount - count &&
+        memcmp(&gsVuVerts[(gsVuVertCount - count) * 12], vertices, count * 48) == 0) {
+        d.first = last->first;
+        d.count = last->count;
+        d.uniform = (int)gsVuUniCount;
+        gsVuUni[gsVuUniCount++] = u;
+        gsDraws[gsDrawCount++] = d;
+        gsTargets[d.target].draws++;
+        gsTargets[d.target].gen = gGsPageGen[gsTargets[d.target].fbp & 511];
+        return;
+    }
     d.first = gsVuIdxCount;
     for (i = 0; i + 2 < count; i++) { /* strip -> triangles */
         if (layer == 4) { /* debris: a flagged vertex does not complete a triangle */
@@ -2131,7 +2285,7 @@ static int interp_inverse(const float *m, float *o) {
 static uint16_t sInterpBucket[4096];
 static uint16_t sInterpChain[MAX_VU_UNIFORMS];
 static uint8_t sInterpUsed[MAX_VU_UNIFORMS];
-static int16_t sInterpPair[MAX_VU_UNIFORMS]; /* the previous picture's block each of this picture's was paired with, -1 none */
+static int32_t sInterpPair[MAX_VU_UNIFORMS]; /* the previous picture's block each of this picture's was paired with, -1 none */
 
 /* A point of the block's mesh (model space) in clip space: screen matrix * bone * (point - pivot). (A real point of
    the mesh, not the pivot or the origin: for scenery and for the sky's dome those can be beside or behind the eye,
@@ -2359,7 +2513,7 @@ static int interp_build_view(float t, int first) {
         }
         if (best >= 0) {
             sInterpUsed[best] = 1;
-            sInterpPair[i] = (int16_t)best;
+            sInterpPair[i] = best;
         }
     }
     /* 1b. A second chance for a block without a partner. What a piece of scenery draws changes with what the camera
@@ -2437,7 +2591,7 @@ static int interp_build_view(float t, int first) {
             }
             if (best >= 0) {
                 sInterpUsed[best] = 1;
-                sInterpPair[i] = (int16_t)best;
+                sInterpPair[i] = best;
             }
         }
     }
@@ -3221,6 +3375,7 @@ static int interp_reproject(const Vtx *v, float *x, float *y, float *z) {
 static int sInterpTrust; /* the piece is of a kind known to stand still in the world: no further questions */
 /* Moves a piece by the camera's change. 0 = not possible (it keeps this picture's place). */
 static int interp_piece_camera(const InterpPrim *c, float t) {
+    if (!c->tris || c->tris > INTERP_PIECE_MAX) return 0;
     const Vtx *cv = &gsVerts[c->first];
     Vtx *ov = &sInterpBlendVerts[c->first];
     float x[INTERP_PIECE_MAX * 3], y[INTERP_PIECE_MAX * 3], z[INTERP_PIECE_MAX * 3];
@@ -4324,8 +4479,10 @@ void GsGpu_InterpFlush(void) { /* (the name Port_VBlank knew it by) */
 
 /* ---- frame skipping ------------------------------------------------------------------------------------------
  * The game advances one step per picture and knows no other clock, so a machine that needs longer than a tick
- * to show a picture ran the game itself slowly. When the game is more than a vertical blank behind its grid as a
- * picture is finished, the NEXT tick is computed without being drawn (its drawing is left out the way a re-run
+ * to show a picture ran the game itself slowly. PaceBehind measures from the FIRST pending blank. In battle
+ * there are two blanks per picture. Allow for the second blank before charging one full blank of debt, so a
+ * 34 ms frame needn't throw away the next 33 ms of motion. Persistent overruns still catch up on the same grid.
+ * The NEXT tick is computed without being drawn (its drawing is left out the way a re-run
  * frame's is: GS_NO_PICTURE) and nothing is shown for it; the grid (plat_stub.c: a blank that is already due is
  * not waited for) then catches up. At most kSkipMax ticks in a row, so that something is shown at least every
  * fifth tick; a machine too slow for that slows down as before. Setting "frame_skip" (F1, Video), on by default.
@@ -4352,7 +4509,7 @@ static void skip_decide(void) {
     extern int gPortOverlayOpen;
     int behind = Port_PaceBehindUs();
     int skip = GsDraw_FrameSkip() && getenv("BT3_UNCAPPED") == NULL && getenv("BT3_SHOT") == NULL && !gPortOverlayOpen &&
-               behind > (int)(Port_BlankNs() / 1000ull) && sSkipRun < 4;
+               behind > (int)(sInterpTickNs / 1000ull) && sSkipRun < 4;
 
     if (getenv("BT3_SKIP_FORCE") != NULL) { /* testing: every other tick is left out, whatever the clock says */
         skip = sSkipRun == 0;

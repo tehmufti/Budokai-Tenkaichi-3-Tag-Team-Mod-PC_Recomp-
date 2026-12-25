@@ -85,7 +85,7 @@ static s32 grabbing(s32 actor) {
 }
 void TagTeam_GrabContact(s32 attacker,s32 victim) {
     s32 n;
-    if(!TagTeam_Active() || (u32)attacker>=(u32)count || (u32)victim>=(u32)count || attacker==victim) return;
+    if(!TagTeam_Active() || (u32)attacker>=(u32)count || (u32)victim>=(u32)count || !TagTeam_IsEnemy(attacker,victim)) return;
     grabPartner[attacker]=victim; grabPartner[victim]=attacker;
     TagLobby_Contact(attacker,victim);
     grabOwner[attacker]=grabOwner[victim]=attacker;
@@ -144,7 +144,7 @@ static void cinematic_pause(void) {
     /* Use the same owner as the view compositor. Authored transform cameras,
        shared grabs and shared clashes must obey the same pause policy. */
     owner=BtlCam_GetPriorityView();
-    if(owner<0)return;
+    if((u32)owner>=(u32)count)return;
     participants|=1u<<owner;
     {
         s32 other=TagTeam_Target(owner);
@@ -200,6 +200,14 @@ static s32 rush_other(s32 actor) {
         BtlCollThrow *b=&((BtlCollChr *)BtlChar_Get(other))->thr;
         if(b->atkSide!=thr->atkSide || b->defSide!=thr->defSide) return -1;
     }
+    /* A projectile bind (Galactic Donut, Guldo Special, etc.) uses the
+       caught animation instead of the shared rush sequence. The victim
+       watches the attacker's technique flag to know when to let go. Keep
+       the pair through that wait, but never trust a leftover throw record
+       merely because its attacker entered a finishing animation again. */
+    if ((u32)(thr->slot-2)<3 &&
+        BtlAct_GetCurrent(BtlChar_Get(thr->defSide)) == 0x131+thr->slot &&
+        ((BtlCollChr *)BtlChar_Get(other))->thr.slot==thr->slot) return other;
     /* The contact pass fills both records before action dispatch. Protect that
        pending catch too, otherwise another effect in this very pass can knock
        the attacker away while the victim still enters the rush animation.
@@ -340,9 +348,6 @@ s32 TagTeam_CameraActor(s32 actor) {
 
 s32 TagTeam_Target(s32 fighter) {
     if (TagTeam_Active() && (u32)fighter < (u32)count) {
-        extern s32 TagHit_Target(s32);
-        s32 contact=TagHit_Target(fighter);
-        if(contact>=0)return contact;
         s32 clashOpponent = BtlClash_Opponent(fighter);
         if(TagAssist_Ally(fighter)>=0) clashOpponent=BtlClash_Opponent(TagAssist_Ally(fighter));
         if (clashOpponent >= 0) return clashOpponent;
@@ -652,7 +657,7 @@ static s32 busy(s32 i) {
 }
 
 static s32 targetable(s32 i, s32 other) {
-    if (i==other || TagFusion_Hidden(other) || TagChallenge_Hidden(other)) return 0;
+    if ((u32)i>=(u32)count || (u32)other>=(u32)count || i==other || TagFusion_Hidden(other) || TagChallenge_Hidden(other)) return 0;
     if (TagTeam_IsEnemy(i,other)) return alive(other);
     return TagSession_Mode()!=TAG_MODE_FREE_FOR_ALL && TagTeam_InputPlayer(i)>=0 && Port_TagOption(TAG_OPT_REVIVE) &&
         TagTeam_Feature(TAG_FEATURE_REVIVE) &&
@@ -726,7 +731,8 @@ static void ordered_target(s32 actor) {
     targets[actor]=ids[i<n?(i+1)%n:0];
 }
 void TagTeam_TargetHit(s32 actor,s32 attacker) {
-    if(Port_TagOption(TAG_OPT_TARGET_ATTACKER)!=2 || Port_TagOption(TAG_OPT_KEEP_TARGET) || TagTeam_InputPlayer(actor)<0 ||
+    if((u32)actor>=(u32)count || (u32)attacker>=(u32)count || !TagTeam_IsEnemy(actor,attacker) ||
+       Port_TagOption(TAG_OPT_TARGET_ATTACKER)!=2 || Port_TagOption(TAG_OPT_KEEP_TARGET) || TagTeam_InputPlayer(actor)<0 ||
        TagTeam_LockedOff(actor) || !targetable(actor,attacker))return;
     tapTarget[actor]=attacker;tapLife[actor]=15;
 }

@@ -10,6 +10,7 @@ CASES={4:"beam",5:"rush",6:"shared-beam",7:"ultimate",8:"pause-off",9:"two-beams
 
 HIT_CASES = {28: "hit-teleport", 29: "hit-stun", 30: "extra-hit-teleport", 31: "extra-hit-stun"}
 CASES.update(HIT_CASES)
+CASES.update({32: "friendly-fire-lock", 33: "projectile-bind"})
 
 
 def main():
@@ -43,6 +44,8 @@ def main():
         elif args.character is not None:env["BT3_TAG_SPECIAL_CHARACTER"]=str(args.character)
         elif kind>=19:env["BT3_TAG_SPECIAL_CHARACTER"]="0" if kind<=21 else "3"
         if args.slot is not None:env["BT3_TAG_SPECIAL_SLOT"]=str(args.slot)
+        if kind==33 and args.character is None and args.slot is None:
+            env.update(BT3_TAG_SPECIAL_CHARACTER="115", BT3_TAG_SPECIAL_SLOT="2")
         if args.shot:
             shot=(out/"frame.ppm").relative_to(ROOT).as_posix()
             env.update(BT3_UI_SHOT=f"{args.shot}:{shot}",BT3_WINDOW="960x720")

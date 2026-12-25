@@ -9,6 +9,9 @@
 #include "battle/btl_act_j.h"
 #include "battle/btl_seq.h"
 #include "battle/tag_clash.h"
+#include "battle/tag_attack.h"
+#include "battle/tag_chase.h"
+#include "battle/tag_assist.h"
 #include "battle/stg_a.h"
 #include "sys/pad.h"
 extern void *memset(void *,s32,u32);
@@ -48,6 +51,9 @@ static s32 testBroken;
 /* Updates a timed fusion may stay at zero before its separation stops
    waiting for the neutral action: ten seconds. */
 #define DEFUSE_FORCE_TICKS 300
+/* If movement keeps replacing the request at idle, give it priority
+   after two retries. A scene or forced hit still takes precedence. */
+#define DEFUSE_RETRY_TICKS 6
 
 void TagFusion_Reset(void) {
     s32 i;
@@ -258,7 +264,8 @@ static void defusion_form(s32 actor,TagFusion *f) {
 }
 /* A grab, rush, clash, technique or authored camera owns this fighter. */
 static s32 in_scene(s32 actor,BtlMgrChr *c) {
-    return TagTeam_CinematicPaused(actor) || TagTeam_Paired(actor) || BtlClash_Opponent(actor)>=0 ||
+    return TagAttack_Participant(actor) || TagAttack_Down(actor) || TagChase_Participant(actor) ||
+        TagAssist_Active(actor) || TagTeam_CinematicPaused(actor) || TagTeam_Paired(actor) || BtlClash_Opponent(actor)>=0 ||
         BtlCharApi_IsInTechnique(c->objId) ||
         BtlCharApi_HasCamPriority(BattleSide_GetObjId(TagTeam_CameraActor(actor)));
 }
@@ -290,7 +297,8 @@ s32 TagFusion_PendingAction(s32 actor) {
     f=&fusions[actor];
     if(f->state!=3 || !f->forced) return -1;
     c=BtlChar_Get(actor);
-    if(BtlAct_GetCurrent(c)==0xEE || BtlCharApi_IsChanging(c->objId)) return -1;
+    if(!TagTeam_IsAlive(actor) || BtlCharApi_IsChanging(c->objId) || in_scene(actor,c)) return -1;
+    if(f->overdue<DEFUSE_FORCE_TICKS && BtlAct_GetCurrent(c)!=0xB) return -1;
     defusion_form(actor,f);
     return 0xEE;
 }
@@ -326,7 +334,7 @@ void TagFusion_Update(void) {
                to the expired timed state, which asks again. */
             if(BtlAct_GetCurrent(c)==0xEE || BtlCharApi_IsChanging(c->objId)) f->age=0;
             else if(BtlAct_GetRequested(c)!=0xEE) {
-                if(f->overdue<DEFUSE_FORCE_TICKS) f->overdue++;
+                if(f->overdue<DEFUSE_FORCE_TICKS && !in_scene(i,c)) f->overdue++;
                 if(++f->age>2) {
                     f->state=2;f->ticks=0;
                     Port_TagFusionTrace(BtlSeq_GetClock()->ticks,i,2,f->state,f->ticks,BtlAct_GetCurrent(c),f->overdue);
@@ -362,10 +370,12 @@ void TagFusion_Update(void) {
                 /* The request waits for the neutral action. Ten seconds
                    late it only waits for a scene that owns this fighter. */
                 s32 late=f->overdue>=DEFUSE_FORCE_TICKS;
-                if(!late) f->overdue++;
-                if(BtlAct_GetCurrent(c)==0xB || (late && !in_scene(i,c))) {
-                    f->forced=late;
-                    begin_defusion(i,f);
+                if(!in_scene(i,c)) {
+                    if(!late) f->overdue++;
+                    if(late || BtlAct_GetCurrent(c)==0xB) {
+                        f->forced=late || f->overdue>DEFUSE_RETRY_TICKS;
+                        begin_defusion(i,f);
+                    }
                 }
             }
         }

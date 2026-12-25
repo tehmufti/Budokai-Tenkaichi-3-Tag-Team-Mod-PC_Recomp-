@@ -1224,7 +1224,14 @@ static void cache_save(void) {
 /* ---- the run ---------------------------------------------------------------------------------------------------- */
 
 enum { FP_OFF = -1, FP_RUNNING = 0, FP_READY = 1 };
-static volatile int sState = FP_OFF;
+static int sState = FP_OFF, sProcessed;
+/* The background verifier owns the file list. Only publish the count and,
+   once all data is ready, the immutable fingerprint to the room thread. */
+static int fp_state(void) { return __atomic_load_n(&sState, __ATOMIC_ACQUIRE); }
+unsigned PortFp_Progress(unsigned *total) {
+    *total = FILES;
+    return (unsigned)__atomic_load_n(&sProcessed, __ATOMIC_RELAXED);
+}
 static uint64_t sMain, sComp[COMPS];
 static int sOriginal;
 static char sText[512];
@@ -1232,7 +1239,7 @@ static char sText[512];
 /* 1: *out is the fingerprint. 0: not ready yet (it is being computed). -1: not computed in this run (no data
    check: BT3_GS=none without BT3_VERIFY=1). */
 int Port_DataFingerprint(unsigned long long *out) {
-    int state = sState;
+    int state = fp_state();
     if (state == FP_READY && out != NULL) {
         *out = sMain;
     }
@@ -1242,15 +1249,16 @@ int Port_DataFingerprint(unsigned long long *out) {
 /* The same for one part (0 tables, 1 characters, 2 animations, 3 stages, 4 effects, 5 scripts, 6 menus), and
    whether the whole is the original disc's (1), not (0). */
 int Port_DataFingerprintPart(int part, unsigned long long *out) {
-    if (sState != FP_READY || part < 0 || part >= COMPS) {
-        return sState == FP_READY ? FP_OFF : sState;
+    int state = fp_state();
+    if (state != FP_READY || part < 0 || part >= COMPS) {
+        return state == FP_READY ? FP_OFF : state;
     }
     *out = sComp[part];
     return FP_READY;
 }
-int Port_DataFingerprintOriginal(void) { return sState == FP_READY ? sOriginal : -1; }
+int Port_DataFingerprintOriginal(void) { return fp_state() == FP_READY ? sOriginal : -1; }
 /* The log's line without its "bt3: " (for a crash report, a lobby window); "" until it is known. */
-const char *Port_DataFingerprintText(void) { return sState == FP_READY ? sText : ""; }
+const char *Port_DataFingerprintText(void) { return fp_state() == FP_READY ? sText : ""; }
 
 /* The file as the game reads it: in whole sectors, the rest of the last one zero (ADXF_ReadNw). */
 #define SECTOR 2048
@@ -1444,11 +1452,12 @@ void PortFp_Run(int detail) {
     struct timespec t0, t1;
 
     clock_gettime(CLOCK_MONOTONIC, &t0);
-    sState = FP_RUNNING;
+    __atomic_store_n(&sState, FP_RUNNING, __ATOMIC_RELEASE);
     list_build();
     cache_load();
     for (n = 0; n < FILES; n++) {
         changed += file_update(n);
+        __atomic_store_n(&sProcessed, n + 1, __ATOMIC_RELAXED);
     }
     for (c = 0; c < COMPS; c++) {
         sha_init(&comp[c]);
@@ -1526,5 +1535,5 @@ void PortFp_Run(int detail) {
     free(sAll);
     sAll = NULL;
     sAllCount = sAllCap = 0;
-    sState = FP_READY;
+    __atomic_store_n(&sState, FP_READY, __ATOMIC_RELEASE);
 }

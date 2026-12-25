@@ -24,16 +24,31 @@ extern void *memset(void *dst, s32 c, u32 n);
 
 extern BtlCtlRoster *gBtlChars;
 
+#ifdef PORT
+#include "battle/tag_capacity.h"
+/* The disc reserves eight entries inside a roster shared by several
+   systems. Keep its active request and offsets intact. Queue up to one
+   partner, body and form load per actor in rollback-tracked storage. */
+#define CHANGE_CAPACITY (3 * TAG_ACTOR_CAPACITY + 1)
+static BtlChangeReq pendingChanges[CHANGE_CAPACITY];
+#else
+#define CHANGE_CAPACITY BTL_CHANGE_RING
+#endif
+
 /* Reserves the next slot of the request ring, or returns NULL when it is full. */
 BtlChangeReq *BtlChange_Alloc(void) {
     BtlChangeQueue *q = &gBtlChars->change;
     s32 w = q->write;
 
-    if ((w + 1) % BTL_CHANGE_RING == q->read) {
+    if ((w + 1) % CHANGE_CAPACITY == q->read) {
         return NULL;
     }
-    q->write = (w + 1) % BTL_CHANGE_RING;
+    q->write = (w + 1) % CHANGE_CAPACITY;
+#ifdef PORT
+    return &pendingChanges[w];
+#else
     return &q->req[w];
+#endif
 }
 
 /* Takes the oldest request out of the ring, or returns NULL when it is empty. */
@@ -44,13 +59,23 @@ BtlChangeReq *BtlChange_Pop(void) {
     if (q->write == r) {
         return NULL;
     }
-    q->read = (r + 1) % BTL_CHANGE_RING;
+    q->read = (r + 1) % CHANGE_CAPACITY;
+#ifdef PORT
+    /* A wrapped queue must never overwrite a load that is in flight. */
+    q->req[0] = pendingChanges[r];
+    memset(&pendingChanges[r], 0, sizeof(pendingChanges[r]));
+    return &q->req[0];
+#else
     return &q->req[r];
+#endif
 }
 
 /* Empties the request queue and clears the time-stop word. */
 void BtlChange_Reset(void) {
     memset(&gBtlChars->change, 0, sizeof(BtlChangeQueue));
+#ifdef PORT
+    memset(pendingChanges, 0, sizeof(pendingChanges));
+#endif
 }
 
 /* Once per frame: retires a finished request, starts the next one, and sets the time-stop word while one is active. */

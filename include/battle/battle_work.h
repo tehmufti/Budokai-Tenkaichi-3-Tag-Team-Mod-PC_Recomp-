@@ -128,7 +128,14 @@ typedef struct BattleRes {
 #define BTL_BANK_BUF_SIZE 0x90800
 #define BTL_MEMBER_BUF_SIZE 0x1000
 
+#ifdef PORT
+#include "battle/tag_capacity.h"
+/* Fight Again can reload every actor and the original stage together.
+ * Keep the native pool out of the fixed-size disc data block. */
+#define BTL_JOB_COUNT (TAG_ACTOR_CAPACITY + 1)
+#else
 #define BTL_JOB_COUNT 8
+#endif
 
 /* BtlJob.kind */
 #define BTL_JOB_KIND_RESTART 0 /* pushed by BtlLoad_Reload */
@@ -156,8 +163,8 @@ typedef struct BtlJob {
 /* gBtlJobPool */
 typedef struct BtlJobPool {
     /* 0x000 */ BtlJob jobs[BTL_JOB_COUNT];
-    /* 0x200 */ SList free;
-} BtlJobPool; /* size 0x20C */
+    SList free; /* 0x200 on disc */
+} BtlJobPool; /* 0x20C on disc */
 
 /*
  * What this code verifies of the battle block (battle/battle.h): the whole 0x1A00 bytes are zeroed by

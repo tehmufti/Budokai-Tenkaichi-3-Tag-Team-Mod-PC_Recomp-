@@ -1,6 +1,9 @@
 #include "common.h"
 #include "sys/job.h"
 #include "sys/heap.h"
+#ifdef PORT
+#include "battle/battle_work.h"
+#endif
 
 /* libc */
 extern void *memset(void *dst, s32 value, u32 size);
@@ -10,11 +13,17 @@ void Job_Clear(void) {
     Queue_Clear(gJobQueue);
 }
 
-/* Allocates the job queue (room for 4 jobs) and empties it. */
+/* Allocates the job queue and empties it. */
 void Job_Init(void) {
     gJobQueue = Heap_Alloc(sizeof(Queue), 0x20, 0, HEAP_ANY);
     memset(gJobQueue, 0, sizeof(Queue));
+#ifdef PORT
+    /* Queue_AllocNode reserves the final slot. A rematch may queue the
+       whole battle pool before any of the reloads have finished. */
+    Queue_Init(gJobQueue, BTL_JOB_COUNT + 1);
+#else
     Queue_Init(gJobQueue, JOB_MAX);
+#endif
     Job_Clear();
 }
 

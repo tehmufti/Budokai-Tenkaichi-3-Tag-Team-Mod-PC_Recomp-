@@ -1053,12 +1053,15 @@ void BtlHit_CheckProximityAll(void) {
 /* Does this fighter's attack connect this frame? Needs an attack id, active hit volumes or "contact" (0x65), and
  * the opponent within 90 degrees of the facing (or attack flag 8). Marks the hit handled (0x60), then runs the
  * avoid / guard / throw-break tests in order; if none applies the opponent is stored as the pending target. */
-/* Contact candidates belong to one collision pass, not to the camera lock.
-   Keep a target context only while native hit/guard helpers run: this gives
-   their aim and knockback the actual recipient without changing lock-on. */
+/* Aim the contact test and knockback at the recipient explicitly. Even
+   during hit callbacks, the view, tracking and follow-ups must continue to
+   use the selected opponent. */
 static u32 contactPending[TAG_TEAM_CAPACITY];
-static s32 contactActor=-1,contactVictim=-1;
-s32 TagHit_Target(s32 actor) {return actor==contactActor?contactVictim:-1;}
+extern f32 BtlOpp_YawTo(HitChr *,HitChr *);
+static f32 contact_yaw(HitChr *atk, HitChr *def) {
+    HitPose *pose = BtlChar_GetPos(atk);
+    return BtlUtil_WrapAngle(BtlOpp_YawTo(atk,def) - BtlUtil_WrapAngle(pose->rot.y + pose->unk64));
+}
 void BtlHit_TestHit(HitChr *chr) {
     s32 actor=chr->player,locked=TagTeam_Target(actor),kind=BtlAtk_GetId(chr);
     s32 i,full,handled=0,multi=TagTeam_Active() && Port_TagOption(TAG_OPT_MELEE_CONTACT) && kind>=0 && kind!=0x55 && kind!=0x56;
@@ -1068,21 +1071,23 @@ void BtlHit_TestHit(HitChr *chr) {
         HitChr *opp;
         extern s32 TagRules_CanHarm(s32,s32); /* (teammates too with friendly fire) */
         if(multi && !TagRules_CanHarm(actor,victim))continue;
+        /* A downed teammate can be selected for revival, never for a grab. */
+        if(!multi && TagTeam_Active() && !TagTeam_IsEnemy(actor,victim))continue;
         if(!TagTeam_CanContact(actor,victim))continue;
         if(!TagContact_Has(actor,victim) && !(victim==locked && BtlChar_TestFlag(chr,0x65)))continue;
-        contactActor=actor;contactVictim=victim;opp=BtlChar_Get(victim);
-        if(__builtin_fabsf(BtlOpp_GetYawFromFacing(chr))<1.5707963f || (BtlAtk_GetFlags(chr)&8)) {
+        opp=BtlChar_Get(victim);
+        if(__builtin_fabsf(contact_yaw(chr,opp))<1.5707963f || (BtlAtk_GetFlags(chr)&8)) {
             handled=1;
             if(BtlHit_IsVoid(chr,opp) || BtlHit_CheckDodge(chr,opp) || BtlHit_CheckArmor(chr,opp) || BtlHit_CheckRepel(chr,opp))
                 BtlChar_SetHeldFlag(chr,0x5C);
             else if(BtlHit_CheckGuard(chr,opp,&full)) {
                 if(full)TagBalance_Damage(opp,BtlAtk_GetGuardDamage(chr),0xC,actor);
             } else if(!BtlHit_CheckThrowBreak(chr,opp)) {
-                chr->status.target=victim;
+                if (victim==locked || (!TagTeam_Active() || (chr->status.target<0 && TagTeam_IsEnemy(actor,victim))))
+                    chr->status.target=victim;
                 if((u32)actor<TAG_TEAM_CAPACITY)contactPending[actor]|=1u<<victim;
             }
         }
-        contactActor=contactVictim=-1;
     }
     if(handled)BtlChar_SetHeldFlag(chr,0x60);
     if(BtlChar_TestFlag(chr,0x65))chr->status.contact++;
@@ -1163,12 +1168,13 @@ void BtlHit_ApplyHit(HitChr *atk) {
     /* A third fighter may have landed a hit earlier in this contact pass.
        Do not start half a grab when its attacker is already being knocked out
        of the catch. Successful grabs are protected from subsequent contacts. */
-    if (TagTeam_Active() && kind == 0x55 && atk->react.reaction >= 3) return;
+    if (TagTeam_Active() && kind == 0x55 &&
+        (atk->react.reaction >= 3 || !TagTeam_IsEnemy(atk->player,def->player))) return;
     af = BtlAtk_GetFlags(atk);
     state = BtlAnim_GetId(def);
     st = BtlAnim_GetFlags(state);
     if (af & 0x10000000) {
-        yaw = BtlOpp_GetYaw(atk);
+        yaw = BtlOpp_YawTo(atk,def);
     } else {
         yaw = BtlChar_GetPos(atk)->yaw;
     }
@@ -1320,7 +1326,7 @@ void BtlHit_ApplyHit(HitChr *atk) {
     if (af & 0x200) {
         BtlChar_SetHeldFlag(atk, 0x86);
     }
-    if (af & 0x20) {
+    if ((af & 0x20) && (!TagTeam_Active() || def->player==TagTeam_Target(atk->player))) {
         BtlMove_AimVerticalAtOpponent(atk, 0);
     }
     if (react == 0x31) {
@@ -1465,9 +1471,8 @@ void BtlColl_Update(void) {
         for (i = 0; i < BtlChar_GetCount(); i++) {
             HitChr *atk=BtlChar_Get(i);s32 j,original=atk->status.target;
             for(j=0;j<BtlChar_GetCount();j++)if(pending_hit(atk,j)) {
-                contactActor=i;contactVictim=j;atk->status.target=j;
+                atk->status.target=j;
                 BtlHit_ApplyHit(atk);
-                contactActor=contactVictim=-1;
             }
             atk->status.target=original;
         }

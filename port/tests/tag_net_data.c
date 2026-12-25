@@ -5,11 +5,12 @@
 #include <stdint.h>
 #include <string.h>
 static const char *root;
-static int calls,cancel;
+static int calls,cancel,bt4=1,checked;
 const char *Port_FileRoot(void){return root;}
-int PortGame_IsBT4(void){return 1;}
+int PortGame_IsBT4(void){return bt4;}
 int PortGame_VolumeCount(int part){return part>=0 && part<4?2:0;}
-int Port_DataFingerprint(unsigned long long *out){*out=1;return 1;}
+unsigned PortFp_Progress(unsigned *total){*total=3;return checked;}
+int Port_DataFingerprint(unsigned long long *out){if(checked<3){checked++;return 0;}*out=1;return 1;}
 int TagNet_DataProgress(unsigned done,unsigned total){calls++;if(done>total)abort();return cancel;}
 extern unsigned long long TagNet_DataIdentity(void);
 extern int TagNet_DataCancelled(void);
@@ -33,6 +34,10 @@ int main(int argc,char **argv) {
     f=fopen(path,"ab");fputc(1,f);fclose(f);
     b=TagNet_DataIdentity();if(!b || b==a)return 8;
     remove(path);if(TagNet_DataIdentity()!=0 || TagNet_DataCancelled())return 9;
+    bt4=0;calls=0;cancel=1;
+    if(TagNet_DataIdentity()!=0 || !TagNet_DataCancelled() || calls!=1)return 10;
+    cancel=0;
+    if(TagNet_DataIdentity()!=1 || TagNet_DataCancelled() || calls!=3)return 11;
     printf("PASS: progress, cached content, cancellation, retry, changed and missing files\n");
     SDL_Quit();return 0;
 }

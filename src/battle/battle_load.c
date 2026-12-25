@@ -134,10 +134,15 @@ extern void BtlScript_Free(void);
 
 /* Returns the loader job pool. */
 BtlJobPool *BtlJob_GetPool(void) {
+#ifdef PORT
+    static BtlJobPool nativePool;
+    return &nativePool;
+#else
     return &gBtlJobPool;
+#endif
 }
 
-/* Clears the job pool and puts all 8 jobs on its free list. */
+/* Clears the job pool and puts all jobs on its free list. */
 void BtlJob_InitPool(void) {
     BtlJobPool *pool = BtlJob_GetPool();
     s32 i;
@@ -148,7 +153,7 @@ void BtlJob_InitPool(void) {
     }
 }
 
-/* Takes a zeroed job from the pool; NULL when all 8 are in use. */
+/* Takes a zeroed job from the pool; NULL when all slots are in use. */
 BtlJob *BtlJob_Alloc(void) {
     BtlJob *job = (BtlJob *)SList_PopFront(&BtlJob_GetPool()->free);
 
@@ -252,6 +257,12 @@ s32 BtlLoad_StepStageChange(BtlJob *job) {
         job->state++;
         break;
     case 1:
+#ifdef PORT
+        if (PortGame_IsBT4()) {
+            extern s32 BtlStage_TransitionFile(void);
+            res->transition = File_Request3(BtlStage_TransitionFile(), NULL, 0);
+        } else
+#endif
         if (job->kind == 3) {
             res->transition = File_Request3(BTL_FILE_TRANSITION_3, NULL, 0);
         } else {
@@ -679,6 +690,9 @@ s32 BtlLoad_RequestStageReload(s32 stage) {
         return 0;
     }
     job = BtlJob_Alloc();
+#ifdef PORT
+    if (!job) return 0;
+#endif
     memset(job, 0, sizeof(BtlJob));
     job->step = BtlLoad_StepStageReload;
     job->state = 0;
@@ -702,6 +716,9 @@ s32 BtlLoad_RequestStageChange(s32 stage) {
         return 0;
     }
     job = BtlJob_Alloc();
+#ifdef PORT
+    if (!job) return 0;
+#endif
     memset(job, 0, sizeof(BtlJob));
     job->step = BtlLoad_StepStageChange;
     job->state = 0;
@@ -725,6 +742,9 @@ void BtlLoad_PollObjectRequest(void) {
         if (BtlChange_IsPendingType1(side)) {
             BtlChange_GetArgs(&id, &costume, &variant, NULL, NULL, NULL, &slot);
             job = BtlJob_Alloc();
+#ifdef PORT
+            if (!job) return; /* Leave it pending for the next poll. */
+#endif
             memset(job, 0, sizeof(BtlJob));
             job->step = BtlLoad_StepObject;
             job->side = side;
@@ -760,6 +780,9 @@ void BtlLoad_PollCharaRequest(void) {
                 modelOnly = 0;
             }
             job = BtlJob_Alloc();
+#ifdef PORT
+            if (!job) return; /* Leave it pending for the next poll. */
+#endif
             memset(job, 0, sizeof(BtlJob));
             job->side = side;
             job->kind = BTL_JOB_KIND_CHANGE;

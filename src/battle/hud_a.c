@@ -158,6 +158,7 @@ extern void HudPrompt_Term(void);
 extern void HudPrompt_Reset(void);
 extern void HudPrompt_SelectSide(s32 side);                    /* select the side */
 extern void HudPrompt_SetButton(s32 side, s32 button, s32 arg);
+extern void HudPrompt_SetSequence(s32 side, s32 icon);
 #ifdef PORT
 extern int Port_ClashSquare(void), Port_NetActive(void), Port_NetMe(void); /* port/src/gs */
 #endif
@@ -360,6 +361,7 @@ static void Hud_UpdateActor(s32 side,s32 actor,s32 teamPanel) {
     s32 mask;
     s32 up;
     s32 isNew;
+    s32 sequence;
 
     HudGauge_SetHp(side, BtlSide_GetHp(actor));
     HudGauge_SetKi(side, BtlSide_GetKi(actor));
@@ -464,9 +466,9 @@ static void Hud_UpdateActor(s32 side,s32 actor,s32 teamPanel) {
         s32 pad;
 
         extern s32 BtlClash_SequencePrompt(s32);
-        button=BtlClash_SequencePrompt(actor);
-        if(button>=0) {
-            HudPrompt_SetButton(side,(button&3)+4,button/4);
+        sequence = BtlClash_SequencePrompt(actor);
+        if (sequence >= 0) {
+            HudPrompt_SetSequence(side, sequence);
         } else if (BtlCtrl_GetChangePrompt(actor, &button, &kind, &pad)) {
             s32 n = button;
 
@@ -501,9 +503,10 @@ static void Hud_UpdateActor(s32 side,s32 actor,s32 teamPanel) {
        one icon: 5 for kind 3, else the row + 0x47. Otherwise the 1 or 2 button icons are spread to the
        even slots with icon 0x20 (kind 2) between them; icons 0x10..0x13 are moved by 4 * pad status, and
        icons below 0x10 get the kind map[kind]. */
-    if (BtlCtrl_IsFlag9ERaised(actor)) {
+    /* A clash owns this panel until the last prompt. */
+    if (sequence < 0 && BtlCtrl_IsFlag9ERaised(actor)) {
         HudPrompt_AcceptCommand(side);
-    } else {
+    } else if (sequence < 0) {
         s32 buttons[4];
         s32 kinds[4];
         s32 kind;

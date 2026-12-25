@@ -18,7 +18,7 @@ def main():
     parser.add_argument('--renderer', choices=['none', 'gpu'], default='none')
     parser.add_argument('--shot', type=int, help='Capture one GPU frame')
     parser.add_argument('--sequence', action='store_true', help='Capture GPU frames 600 through 1600')
-    parser.add_argument('--views', choices=['2', '3', '4'], default='4')
+    parser.add_argument('--views', choices=['1', '2', '3', '4'], default='4')
     parser.add_argument('--roster', default='2,2')
     parser.add_argument('--stage', default='2')
     parser.add_argument('--scale', default='100')

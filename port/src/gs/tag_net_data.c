@@ -16,6 +16,7 @@
 #include "../../third_party/xxhash/xxhash.h"
 extern const char *Port_FileRoot(void);
 extern int Port_DataFingerprint(unsigned long long *);
+extern unsigned PortFp_Progress(unsigned *total);
 extern int TagNet_DataProgress(unsigned done,unsigned total);
 static SDL_AtomicInt progress,stopped,finished;
 static unsigned progressTotal;
@@ -36,10 +37,13 @@ static int inventory(const char *root,unsigned part,unsigned count,int overlay,F
     scan=FindFirstFileA(pattern,&item);
     if(scan==INVALID_HANDLE_VALUE)return overlay;
     do {
-        char tail;unsigned id;
+        unsigned id;
         if(SDL_GetAtomicInt(&stopped)){FindClose(scan);return 0;}
         if(item.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)continue;
-        if(sscanf(item.cFileName,"%5u.bin%c",&id,&tail)!=1 || id>=count)continue;
+        if(strlen(item.cFileName)!=9 || strspn(item.cFileName,"0123456789")!=5 ||
+           SDL_strcasecmp(item.cFileName+5,".bin"))continue;
+        id=(unsigned)strtoul(item.cFileName,NULL,10);
+        if(id>=count)continue;
         out[id].size=(uint64_t)item.nFileSizeHigh<<32|item.nFileSizeLow;
         out[id].modified=(uint64_t)item.ftLastWriteTime.dwHighDateTime<<32|item.ftLastWriteTime.dwLowDateTime;
         out[id].created=(uint64_t)item.ftCreationTime.dwHighDateTime<<32|item.ftCreationTime.dwLowDateTime;
@@ -130,11 +134,18 @@ static int SDLCALL check_worker(void *unused) {
     (void)unused;result=bt4_identity();SDL_SetAtomicInt(&finished,1);return 0;
 }
 unsigned long long TagNet_DataIdentity(void) {
-    Uint64 began=SDL_GetTicks();cancelled=0;
+    cancelled=0;
     if(!PortGame_IsBT4()) {
         unsigned long long h=0;
-        while(Port_DataFingerprint(&h)!=1 && SDL_GetTicks()-began<120000) {
-            if(TagNet_DataProgress(0,0)){cancelled=1;return 0;}
+        Uint64 lastProgress=SDL_GetTicks();
+        unsigned last=0;
+        /* On a slow drive the first check can take several minutes. Time out
+           only a stalled worker and leave the Back button responsive. */
+        while(Port_DataFingerprint(&h)!=1) {
+            unsigned total, done=PortFp_Progress(&total);
+            if(done!=last){last=done;lastProgress=SDL_GetTicks();}
+            if(TagNet_DataProgress(done,total)){cancelled=1;return 0;}
+            if(SDL_GetTicks()-lastProgress>=120000)return 0;
             SDL_Delay(10);
         }
         return h;
